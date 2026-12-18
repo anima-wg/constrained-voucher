@@ -44,7 +44,6 @@ author:
 
 normative:
   RFC4193:
-  RFC4210:
   RFC5280:
   RFC6066:
   RFC6347:
@@ -183,7 +182,7 @@ The following terms from {{RFC7030}} are used identically as in that document:
 Explicit Trust Anchor (TA), Explicit TA database, Third-party TA.
 
 The following terms from {{RFC7252}} are used identically as in that document:
-Confirmable (CON), Acknowledgement (ACK), Endpoint, ETag, Client, Server, Piggybacked Response, resource, Resource Discovery, Content-Format.
+Confirmable (CON), Acknowledgement (ACK), Endpoint, Client, Server, Piggybacked Response, resource, Resource Discovery, Content-Format.
 
 The term Pledge Voucher Request, or acronym PVR, is introduced to refer to the voucher request between the Pledge and the Registrar.
 
@@ -236,8 +235,8 @@ The constrained voucher MUST be signed by the MASA. Also in this case, COSE is u
 For the constrained voucher request (PVR) the default method for the Pledge to identify the Registrar is using the
 Registrar's public key, or a hash of it. This results in a smaller PVR than when the Registrar's full PKIX certificate is included, which is also supported ({{artifacts}}).
 
-For the constrained voucher the default method to indicate ("pin") a trusted domain identity is the domain's PKIX CA certificate.
-To reduce the size of the voucher, the MASA can instead pin the Registrar's public key, or a hash of it ({{pinned-with-rpk}}).
+For the constrained voucher with a nonce, the preferred method to indicate ("pin") a trusted domain identity is the Registrar's public key, or a hash of it, which results in a small voucher.
+Pinning the PKIX certificate of the Registrar or of a domain CA is also supported ({{pinning}}).
 
 For certificates, cBRSKI currently uses the X.509 format, like BRSKI. The protocol and data formats are defined such that future extension to other certificate formats is enabled. For example, CBOR-encoded and COSE-signed
 C509 certificates ({{I-D.ietf-cose-cbor-encoded-cert}}) may provide data size savings as well as code sharing benefits with CBOR/COSE libraries, when applied to cBRSKI.
@@ -260,13 +259,13 @@ This document Updates {{RFC8995}} because it adds normative requirements on:
 
 * the use of TLS Server Name Indicator (SNI) ({{sni}}, {{sni-masa}}),
 
-* when new trust anchors should be retrieved by a Pledge ({{brski-est-extensions-pledge}}),
+* the EST operations that a Pledge performs for its enrollment: the CA certificates request is required, and the CSR attributes request is not ({{brski-est-extensions-pledge}}),
 
 * what Extended Key Usage attributes are required for each certificate ({{registrar-certificate-requirement-server}}, {{registrar-certificate-requirement-client}}),
 
 * extending BRSKI with CoAP support,
 
-* reducing the BRSKI/EST data traffic size and post-onboarding (EST) certificate maintenance ({{brski-est-extensions}}),
+* reducing the BRSKI/EST data traffic size ({{brski-est-extensions}}),
 
 * extending the BRSKI-EST/BRSKI-MASA protocols ({{brski-est}}, {{brski-masa}}, {{VR-COSE}}) to carry the new `application/voucher+cose` format.
 
@@ -276,11 +275,7 @@ This document Updates {{RFC9148}} because it:
 * defines stricter DTLS requirements ({{brski-est-dtls}}), including mandatory DTLS 1.3 cipher suites
   ({{dtls-ciphersuites}}),
 
-* normatively details how an EST-coaps client handles certificate renewal and re-enrollment ({{brski-est-extensions}}),
-
-* normatively details how an EST-coaps server processes a "CA certificates" request for content-format 287 (`application/pkix-cert`) ({{brski-extensions-registrar}}),
-
-* defines enrollment status telemetry for the certificate renewal procedure ({{est-reenrollment}}),
+* defines how a Pledge uses EST-coaps for its initial enrollment, including that the revalidation of the server certificate of {{Section 9.1 of RFC9148}} is not needed ({{brski-est-extensions-pledge}}),
 
 * adds support for the media type `application/multipart-core` for the EST-coaps CA certificates (`/crts`) resource ({{multipart-core}}),
 
@@ -535,17 +530,15 @@ defined in {{I-D.ietf-core-uri-path-abbrev}} MUST be supported by the Registrar.
 
 The 401, 403, 404, 406 and 415 response codes map directly to CoAP codes 4.01, 4.03, 4.04, 4.06 and 4.15 respectively.
 
-The 202 Retry process which may occur in the voucher request, is to be handled in the same way as the {{Section 5.7 of RFC9148}} process for Delayed Responses.
+The 202 Retry process which may occur in the voucher request, is to be handled in the same way as the {{Section 4.7 of RFC9148}} process for Delayed Responses.
 
 
 ## Extensions to EST-coaps {#brski-est-extensions}
 
-This section defines extensions to EST-coaps for Pledges (during initial onboarding), EST-coaps clients (after initial onboarding) and Registrars (that implement an EST-coaps server).
-Note that a device that is already onboarded is not called "Pledge" in this section: it now acts in the role of an EST-coaps client.
+This section defines how a Pledge uses EST-coaps for its initial enrollment, and the related requirements on the Registrar.
+EST-coaps operations after onboarding, such as renewal of the LDevID certificate or of CA certificates, are performed as specified in {{RFC9148}} and are out of scope of this document.
 
 ### Pledge Enrollment Procedure {#brski-est-extensions-pledge}
-
-This section defines optimizations for the EST-coaps protocol as used by a Pledge. These aim to reduce payload sizes and the number of messages (round-trips) required for the initial EST enrollment.
 
 A Pledge SHOULD NOT perform the optional EST-coaps "CSR attributes request" (`/att`). Instead, the Pledge selects the attributes to include in the CSR as specified below.
 
@@ -553,52 +546,25 @@ One or more Subject Distinguished Name fields MUST be included in the CSR.
 If the Pledge has no specific information on what attributes/fields are desired in the CSR, which is the common case, it MUST use the Subject Distinguished Name fields from its IDevID unmodified.
 Note that a Pledge MAY receive such specific information via the voucher data (encoded in a vendor-specific way, or as defined by a future specification) or via some other, out-of-band means.
 
-A Pledge uses the following optimized EST-coaps procedure:
+After the Pledge has validated the voucher, it enrolls using EST-coaps over the same DTLS connection, in the following steps:
 
-1. If the voucher, that validates the current Registrar, contains a single pinned domain CA certificate, the Pledge provisionally considers this certificate as the EST trust anchor, as if it were the result of a "CA certificates request" (`/crts`) to the Registrar.
+1. The Pledge MUST perform a "CA certificates request" (`/crts`) with a CoAP Accept Option with value 62 ({{multipart-core}}). It stores the returned CA certificates in its Explicit TA database.
 
-2. Using this CA certificate as trust anchor it proceeds with EST simple enrollment (`/sen`) to obtain a provisionally trusted LDevID certificate.
+2. The Pledge performs the simple enrollment request (`/sen`) to obtain its LDevID certificate. The request SHOULD include a CoAP Accept Option with value 287 (`application/pkix-cert`), so that the certificate is returned without a PKCS#7 container.
 
-3. If the Pledge determines that the pinned domain CA is (1) a root CA certificate and (2) signer of the LDevID certificate, the Pledge accepts the pinned domain CA certificate as the legitimate trust anchor root CA for the Registrar's domain. It also accepts the LDevID certificate as its new LDevID identity. And steps 4 and 5 are skipped.
+3. The Pledge MUST verify that the LDevID certificate chains to one of the CA certificates received in step 1.
 
-4. Otherwise, if the step 3 condition was not met, the Pledge MUST perform a "CA certificates request" (`/crts`) to the EST server to obtain the full set of EST CA trust anchors. It then MUST attempt to chain the LDevID certificate to one of the CAs in the set.
+If any of these steps fails, the Pledge MUST abort the enrollment.
+A step fails, for example, if the Registrar returns a CoAP error response, if no response is received, if the Pledge cannot process a response, or if the verification in step 3 fails.
+A delayed response as defined in {{Section 4.7 of RFC9148}} is not a failure.
 
-5. If the Pledge cannot obtain the set of CA certificates, or it is unable to create the chain as defined in step 4, the Pledge MUST abort the enrollment process and report the error using the enrollment status telemetry (`/es`).
+After a failure, the Pledge MUST attempt to report the error to the Registrar using the enrollment status telemetry (`/es`) over the same DTLS connection, as specified in {{Section 5.9.4 of RFC8995}}.
+The Pledge then MUST discard the CA certificates and any LDevID certificate that it received in the failed attempt.
+It returns to the discovery state ({{Section 2.1 of RFC8995}}), from which it can start a new onboarding attempt.
 
+The certificate or public key that is pinned in the voucher authenticates the Registrar for the current DTLS connection.
+A Pledge therefore does not need to revalidate the Registrar's certificate against the CA certificates received in step 1, which {{Section 9.1 of RFC9148}} recommends for EST-coaps clients in general.
 
-### Renewal of CA certificates {#est-renewal-crts}
-An EST-coaps client that has an idea of the current time (internally, or via Network Time Protocol) SHOULD consider the validity time of the trust anchor CA(s), and MAY begin requesting new trust anchor certificates(s) using the `/crts` request when the CA has 50% of its validity time (notAfter - notBefore) left.
-A client without access to the current time cannot decide if trust anchor CA(s) have expired, and SHOULD poll periodically for a new trust anchor certificate(s) using the `/crts` request at an interval of approximately 1 month.
-An EST-coaps server SHOULD include the CoAP ETag Option ({{RFC7252, Section 5.10.6}}) in every response to a `/crts` request, to enable clients to perform low-overhead validation whether their trust anchor CA is still valid.
-The EST-coaps client SHOULD store the ETag resulting from a `/crts` response in memory and SHOULD use this value in an ETag Option in its next GET `/crts` request.
-
-### Change of Domain Trust Anchor(s)
-The domain trust anchor(s) may change over time. Such a change may happen due to relocation of the client device to a new domain, a new subdomain, or due to a key update of
-a trust anchor as described in {{RFC4210, Section 4.4}}.
-
-From the client's viewpoint, a trust anchor change happens during EST-coaps re-enrollment: since a change of domain CA requires all devices
-operating under the old domain CA to acquire a new LDevID certificate issued by the new domain CA. A client's re-enrollment may be triggered by various events, such as an instruction to re-enroll sent by a domain entity, or an imminent expiry of its LDevID certificate, or other.
-How the re-enrollment is explicitly triggered on the client by a domain entity, such as a commissioner or a Registrar, is out of scope of this specification.
-
-The mechanism described in {{RFC7030, Section 4.1.3}} and {{RFC4210, Section 4.4}} for root CA key update requires four certificates: OldWithOld, OldWithNew, NewWithOld, and NewWithNew. Of these four, the OldWithOld certificate is already
-stored in the client's Explicit TA database. The other certificates will be provided to the client in a `/crts` response, during the EST-coaps re-enrollment procedure.
-
-### Re-enrollment Procedure {#est-reenrollment}
-For re-enrollment, the EST-coaps client MUST support the following EST-coaps procedure. During this procedure the EST-coaps server MAY re-enroll the client into a new domain or into a new sub-CA within a larger domain.
-
-1. The client connects with DTLS to the EST-coaps server, and authenticates with its present domain certificate (LDevID) as usual. The EST-coaps server authenticates itself with its domain RA certificate that
-is currently trusted by the client, i.e. it chains to a trust anchor CA that the client has stored in its Explicit TA database. This is the OldWithOld trust anchor.
-The client checks that the server is a Registration Authority (RA) of the domain as required by {{Section 3.6.1 of RFC7030}} before proceeding.
-
-2. The client performs the simple re-enrollment request (`/sren`) and upon success it obtains a new LDevID certificate.
-
-3. The client verifies the new LDevID certificate against its Explicit TA database. If the new LDevID chains successfully to a TA, this means trust anchors did not significantly change and the client MAY skip retrieving the current CA certificates using the "CA certificates request" (`/crts`). If it does not chain successfully, it means trust anchor(s) were changed significantly and the client MUST retrieve the new domain trust anchors using the "CA certificates request" (`/crts`).
-
-4. If the client retrieved new trust anchor(s) in step 3, then it MUST verify that the new LDevID certificate it obtained in step 2 chains with the new trust anchor(s). If it chains successfully, the client stores the new trust anchor(s) in its Explicit TA database, accepts the new LDevID certificate and stops using its prior LDevID certificate. If it does not chain successfully, the client MUST NOT update its LDevID certificate, and it MUST NOT update its Explicit TA database, and the client MUST abort the enrollment process and MUST attempt to report the error to the EST-coaps server using enrollment status telemetry (`/es`).
-
-Note that even though the EST-coaps client may skip the `/crts` request in step 3 at this time, it SHOULD still support renewal of the trust anchors as detailed in {{est-renewal-crts}}.
-
-Note that an EST-coaps server that is also a Registrar will already support the enrollment status telemetry resource (`/es`) in step 4, while an EST-coaps server that purely implements {{RFC9148}}, and not the present specification, will not support this resource.
 
 ### Multipart Content-Format for CA certificates (`/crts`) Resource {#multipart-core}
 In EST-coaps {{RFC9148}} the PKCS#7 container format is used for CA certificates distribution. Because the PKCS#7 format is only used as a certificate container and no additional security is applied on the container, it
@@ -606,6 +572,7 @@ becomes attractive to replace this format by something simpler, on a constrained
 `application/multipart-core` media type (CoAP content-format 62). This is beneficial since a Pledge necessarily already supports CBOR parsing, so there is little code overhead to support this CBOR-based
 container format.
 
+cBRSKI uses this format for the `/crts` resource: a Pledge requests it as specified in {{brski-est-extensions-pledge}}.
 A Registrar or EST-coaps server MUST support content-format 62 for the `/crts` resource.
 The multipart collection MUST contain the individual CA certificates, each encoded as an `application/pkix-cert` (287) representation. Future documents may define other certificate formats: the multipart collection can handle any future types.
 The order of CA certificates MUST be in the CA hierarchy order starting from the issuer of the client's LDevID first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
@@ -614,7 +581,7 @@ These further CA certificates may be Third-party TAs as defined in {{RFC7030}}. 
 As an example, for the two-level CA domain PKI of {{fig-twoca}} the multipart container will contain two representations:
 
 ~~~~
-[ <domain sub-CA cert (2)> , <domain CA cert (1)> ]
+[ <domain sub-CA cert (1)> , <domain CA cert (0)> ]
 ~~~~
 
 Encoded as an `application/multipart-core` CBOR array this is (shown in CBOR diagnostic notation):
@@ -629,7 +596,9 @@ To facilitate a reliable transfer of large payloads over constrained networks, t
 the Size2 Option {{RFC7959}} to provide the total resource length in bytes, when requested by a client.
 
 Implementation notes: a client that receives the first block of payload data from the server, can already inspect the total number of CA certificates by decoding the first byte of the payload.
-In CBOR encoding, the respective first bytes 0x81-0x97 represent an array with length 1-23, respectively.
+When definite-length CBOR encoding is used, a first byte in the range 0x80-0x97 represents an array with 0-23 elements.
+Since the array contains two elements per CA certificate, the number of CA certificates is half the array length: for example, the first bytes 0x82, 0x84 and 0x86 indicate
+1, 2 and 3 CA certificates, respectively.
 Furthermore, the length in bytes of the first CA certificate can be already determined by decoding the first bytes of the second element, because the CBOR encoding for binary string includes the length of this string.
 A client that requires an estimate of the total resource size (to be returned as part of the first Block2 response from the server) can use a Size2 Option with value 0 in its request.
 Knowing the overall progress of the data transfer may be helpful in certain cases, e.g. when a Pledge provides visual progress information on the onboarding progress.
@@ -646,11 +615,6 @@ The content-format 60 (`application/cbor`) MUST be supported by the Registrar fo
 Content-format 836 (`application/voucher+cose`) MUST be supported by the Registrar for the `/rv` resource for CoAP POST requests, both as request payload and as response payload.
 
 Content-format 287 (`application/pkix-cert`) MUST be supported by the Registrar as a response payload for the `/sen` and `/sren` resources.
-
-When a Registrar receives a "CA certificates request" (`/crts`) request with a CoAP Accept Option with value 287 (`application/pkix-cert`) it MUST return only the
-single CA certificate that is the envisioned or actual CA authority for the current, authenticated Pledge making the request. An exception to this rule is when
-the domain has been configured to operate with multiple CA trust anchors exclusively: then the Registrar returns a 4.06 Not Acceptable error to signal to the client that it
-needs to request another content-format that supports retrieval of multiple CA certificates.
 
 
 # BRSKI-MASA Protocol {#brski-masa}
@@ -740,7 +704,7 @@ The MASA is expected to evaluate the certificates included in an RVR, forming th
 (signing) identity on one end.
 Then, it pins a certificate selected from this chain according to its pinning policy ({{masa-pinning-policy}}).
 
-For instance, for a domain with a two-level certification authority (see {{fig-twoca}}, also {{?I-D.irtf-t2trg-taxonomy-manufacturer-anchors, Section 5.1}}), where the RVR has been signed by "domain Registrar",
+For instance, for a domain with a two-level certification authority, i.e. a domain CA and one subordinate CA (see {{fig-twoca}}, also {{?I-D.irtf-t2trg-taxonomy-manufacturer-anchors, Section 5.1}}), where the RVR has been signed by "domain Registrar",
 the RVR includes the chain formed by the domain Registrar EE certificate, the domain Sub-CA certificate, and the domain CA trust anchor certificate.
 The arrows in the figure indicate the issuing of a certificate, i.e. the owner of (0) issued (1) and the owner of (1) issued (2).
 
@@ -761,18 +725,17 @@ The BRSKI policy for pinning by the MASA as described in {{Section 5.5.2 of RFC8
 
 The present document adds the following rules to the MASA pinning policy to reduce the network load on the constrained network side:
 
-1. for a voucher containing a nonce, it SHOULD pin the most specific (lowest-level) CA certificate in the chain.
+1. for a voucher containing a nonce, it SHOULD pin the public key of the Registrar, or a hash of it, if the Pledge supports this ({{pinned-with-rpk}}). Otherwise, it SHOULD pin the most specific (lowest-level) CA certificate in the chain.
 2. for a nonceless voucher, it SHOULD pin the least-specific (highest-level) CA certificate in the chain that is allowed under the MASA's policy for this specific domain.
 
 The rationale for 1. is that in case of a voucher with nonce, the voucher is valid only in scope of the present DTLS connection between Pledge and Registrar anyway, so there is no
-benefit to pin a higher-level CA. By pinning the most specific CA the constrained Pledge can validate its DTLS connection using less crypto operations. The
-rationale for pinning a CA instead of the Registrar's End-Entity certificate directly is based on the following benefit on constrained networks: the pinned certificate in the voucher
-can in common cases be re-used as a Domain CA trust anchor during the EST enrollment and during the operational phase that follows after EST enrollment, as explained in {{brski-est-extensions-pledge}}.
+benefit to pin a CA. Pinning the Registrar's public key, or its hash, results in the smallest voucher. Also, the constrained Pledge can then validate its DTLS connection without any additional signature verification.
+The Pledge does not need a pinned CA certificate to use as a domain trust anchor, because it obtains the domain trust anchors during the EST enrollment ({{brski-est-extensions-pledge}}).
 
 The rationale for 2. follows from the flexible BRSKI trust model for, and purpose of, nonceless vouchers (Sections 5.5.\* and 7.4.1 of {{RFC8995}}).
 
-Referring to the example of {{fig-twoca}} of a domain with a two-level certification authority, the most specific CA ("Sub-CA") is the
-identity that is pinned by MASA in a nonced voucher.
+Referring to the example of {{fig-twoca}} of a domain with a two-level certification authority, in a nonced voucher the MASA pins the public key of the "Registrar", or a hash of it.
+If the Pledge does not support this, the MASA pins the most specific CA ("Sub-CA") certificate.
 
 In case of a nonceless voucher, depending on the trust level, the MASA pins the "Registrar" certificate (low trust in customer), or the "Sub-CA" certificate (in case of
 medium trust, implying that any Registrar of that sub-domain is acceptable), or even the "domain CA" certificate (in case of high trust in the customer, and possibly a pre-agreed need of the
@@ -782,17 +745,16 @@ customer to obtain flexible long-lived vouchers).
 
 To reduce the size of the voucher, the MASA can pin the public key of the Registrar instead of a PKIX certificate.
 Following {{RFC8366bis}}, this key is called the Raw Public Key (RPK) of the Registrar.
-If an RPK is pinned, it MUST be the public key of the Registrar's End-Entity certificate (RPK3 in {{fig-pinning}}).
+If an RPK is pinned, it MUST be the public key of the Registrar's End-Entity certificate (RPK2 in {{fig-pinning}}).
 
 The '`pinned-domain-cert`' attribute present in a voucher normally pins a domain certificate.
 That can be either the End-Entity certificate of the Registrar, or the certificate of a domain CA, as specified in {{masa-pinning-policy}}.
 However, if the Pledge is known by MASA to support RPK pinning and the MASA policy intends to pin the Registrar in the voucher (and not a CA), then MASA SHOULD pin the
 RPK of the Registrar in a '`pinned-domain-pubk`' or '`pinned-domain-pubk-sha256`' attribute, instead of pinning the Registrar's End-Entity certificate, to save space in the voucher.
+The MASA selects between these two attributes based on what the Pledge supports. The '`pinned-domain-pubk-sha256`' attribute results in the smallest voucher.
 
 A Pledge that receives a voucher with a pinned RPK MUST verify that it matches the public key of the End-Entity certificate that the Registrar presented in the current DTLS handshake.
 A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RFC8995}}).
-
-Since a pinned RPK does not provide a domain CA certificate, the Pledge obtains its domain trust anchors using the "CA certificates request" (`/crts`), see {{brski-est-extensions-pledge}}.
 
 ~~~~ aasvg
 {::include pinning-options.txt}
@@ -2033,7 +1995,7 @@ This is done either before or after the voucher has been validated.
   RES: 2.05 Content
     Content-Format: 40 (application/link-format)
     Payload:
-      </e/crts>;rt=ace.est.crts;ct="62 281 287",
+      </e/crts>;rt=ace.est.crts;ct="62 281",
       </e/sen>;rt=ace.est.sen;ct="281 287",
       </e/sren>;rt=ace.est.sren;ct="281 287",
       </e/att>;rt=ace.est.att,
@@ -2047,9 +2009,9 @@ either a PKCS#7 container with a single LDevID certificate (`application/pkcs7-m
 which is the BRSKI {{RFC8995}} encoding, or just a single LDevID certificate (`application/pkix-cert`, content-format 287)
 which is the default cBRSKI encoding.
 
-For the EST `cacerts` resource (`/crts`) there are three content-formats supported:
-an `application/multipart-core` container (62) per {{multipart-core}}, a PKCS#7 container with all CA certificates (281),
-or a single (most relevant) CA certificate (287).
+For the EST `cacerts` resource (`/crts`) there are two content-formats supported:
+an `application/multipart-core` container (62) per {{multipart-core}}, which is the cBRSKI encoding,
+or a PKCS#7 container with all CA certificates (281) per {{RFC9148}}.
 
 The Pledge can now send a CoAP request to one of the discovered resources, with the Accept Option to indicate
 which return payload content-format the Pledge wants to receive.
@@ -2081,6 +2043,10 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Remove the Raw Public Key (RPK) variant for Pledges without PKIX certificate support, including the RFC 7250 DTLS handshake.
     Make the Registrar's public key the default method to identify the Registrar in a PVR.
     Remove the appendix with Pledge device class profiles.
+    Replace the optimized Pledge enrollment procedure by regular EST-coaps enrollment, with a mandatory CA certificates request (`/crts`) and general failure handling.
+    MASA pinning policy: prefer pinning the Registrar's public key, or its hash, in a nonced voucher.
+    Move EST-coaps procedures after onboarding (renewal, re-enrollment) out of scope.
+    Use only the multipart Content-Format (62) for the `/crts` resource in cBRSKI.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
