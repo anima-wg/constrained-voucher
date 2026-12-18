@@ -164,9 +164,6 @@ The HTTP connection (between Registrar and MASA) is to be protected using TLS (H
 {{discovery-considerations}} considers some variations of the protocol, specific to particular deployments or IoT networking technologies.
 Next in {{design-considerations}}, some considerations for the design and implementation of cBRSKI components are provided.
 
-{{pledge-discovery-on-registrar}} provides more details on how a Pledge may discover the various onboarding/enrollment options that a
-Registrar provides. Implementing these methods is optional for a Pledge.
-
 # Terminology          {#Terminology}
 
 The following terms are defined in {{RFC8366bis}}, and are used identically as in that document:
@@ -189,10 +186,6 @@ The term Pledge Voucher Request, or acronym PVR, is introduced to refer to the v
 The term Registrar Voucher Request, or acronym RVR, is introduced to refer to the voucher request between the Registrar and the MASA.
 
 The terms "PKIX Certificate" and "certificate" both refer to the X.509v3 profile described in {{RFC5280}}.
-
-The term "base resource" is defined as a CoAP resource that can be used as a base
-to append an additional path segment to, where this segment is a short resource name ('short-name') as defined in
-{{resource-discovery}} and {{brski-est-short-uri-table}}.
 
 In code examples, the string "\<CODE BEGINS\>" denotes the start of a code example and "\<CODE ENDS\>" the end of the code example.
 "lf added" means that extra linefeed characters were added to an example to make lines fit in this document.
@@ -277,9 +270,7 @@ This document Updates {{RFC9148}} because it:
 
 * defines how a Pledge uses EST-coaps for its initial enrollment, including that the revalidation of the server certificate of {{Section 9.1 of RFC9148}} is not needed ({{brski-est-extensions-pledge}}),
 
-* adds support for the media type `application/multipart-core` for the EST-coaps CA certificates (`/crts`) resource ({{multipart-core}}),
-
-* defines a resource type ('`rt`') attribute value "`ace.est`" for the EST-coaps base resource ({{iana-core-rt}}).
+* adds support for the media type `application/multipart-core` for the EST-coaps CA certificates (`/crts`) resource ({{multipart-core}}).
 
 
 # BRSKI-EST Protocol {#brski-est}
@@ -418,7 +409,7 @@ The advice for the Registrar to ignore the SNI above applies to {{RFC8995}} as w
 {{I-D.ietf-anima-constrained-join-proxy}} specifies the details for a stateful or stateless constrained Join Proxy which is equivalent to the BRSKI Proxy defined in {{RFC8995, Section 4}}.
 See also {{discovery}} for more details on discovery of a Join Proxy by a Pledge, and discovery of a Registrar by a Join Proxy.
 
-## Request URIs, Resource Discovery and Content-Formats {#resource-discovery}
+## Request URIs and Content-Formats {#resource-discovery}
 
 cBRSKI operates using CoAP over DTLS, with request URIs using the coaps scheme. The Pledge operates in CoAP client role.
 To keep the protocol messages small the EST-coaps and cBRSKI request URIs are shorter than the respective EST and BRSKI URIs.
@@ -433,7 +424,7 @@ During the cBRSKI onboarding on an IPv6 network these request URIs have the foll
 where \<`link-local-ipv6`\> is the discovered link-local IPv6 address of a Join Proxy, and \<`port`\> is the discovered port of the Join Proxy that is
 used to offer the cBRSKI proxy functionality.
 
-\<`short-name`\> is the short resource name for the cBRSKI and EST-coaps resources. For EST-coaps, {{Section 5.1 of RFC9148}} defines the CoAP \<`short-name`\> resource names.
+\<`short-name`\> is the short resource name for the cBRSKI and EST-coaps resources. For EST-coaps, {{Section 4.1 of RFC9148}} defines the CoAP \<`short-name`\> resource names.
 For cBRSKI, this document defines the short resource names based on the {{RFC8995}} long HTTP resource names.
 See {{brski-est-short-uri-table}} for a summary of these resource names.
 
@@ -443,16 +434,14 @@ The request URI formats defined here enable the Pledge to perform onboarding/enr
 BRSKI/EST resources, enrollment protocols, and so on. This is helpful for the majority of constrained Pledges that would support only a single set of these options. However, for Pledges that do support multiple options,
 {{I-D.ietf-anima-brski-discovery}} will define discovery methods so that a Pledge can select the optimal set of options for the current onboarding operation.
 
-Alternatively, a Pledge could also send CoAP discovery queries ({{Section 7 of RFC7252}}) to the Registrar to discover
-detailed options for onboarding and/or enrollment functions. Supporting these queries is
-OPTIONAL for both the Pledge and the Registrar. To clarify which options in particular can be discovered, {{pledge-discovery-on-registrar}} provides an informative overview of what can be
-discovered and how to discover it.
+A Pledge uses only these well-known URI paths. This document does not define discovery by a Pledge of other URI paths or resources on the Registrar.
+In particular, a Pledge does not use the discovery of other EST-coaps root resources described in {{Section 4.1 of RFC9148}}.
 
 Because a Pledge only has indirect access to the Registrar via a single port on the Join Proxy, the Registrar MUST host all cBRSKI/EST-coaps resources on the same (UDP) server IP address and port.
 This is the address and port where a Join Proxy would relay DTLS records from the Pledge to.
 
 Although the request URI templates include IP address, scheme and port, in practice the CoAP request message sent over the secure DTLS connection only encodes the URI path explicitly.
-For example, a Pledge that skips resource discovery operations just sends the initial CoAP voucher request as follows:
+For example, a Pledge sends the initial CoAP voucher request as follows:
 
 ~~~~
   REQ: POST /.well-known/brski/rv
@@ -523,6 +512,7 @@ It includes both the short-name cBRSKI resources and the EST-coaps resources.
 
 To minimize the size of CoAP request packets on constrained networks, the CoAP Uri-Path-Abbrev Option
 defined in {{I-D.ietf-core-uri-path-abbrev}} MUST be supported by the Registrar.
+A Pledge SHOULD use this option in its requests: it encodes a well-known URI path in a few bytes, instead of about 20 bytes.
 
 ## CoAP Responses {#brski-coap-responses}
 
@@ -1159,7 +1149,7 @@ A Pledge not aware of these variations can safely ignore these values, because t
 by both endpoints, as indicated by the target attribute ('`brski-jp`').
 If however a Pledge is aware of these variations, it can select the endpoint with the variation it prefers,
 in case multiple options are discovered.
-The use of attributes with a single base resource type allows future extensibility of cBRSKI, and enables the
+The use of such additional target attributes allows future extensibility of cBRSKI, and enables the
 Join Proxies to support (newer) cBRSKI variants that are unknown to them.
 
 
@@ -1378,27 +1368,6 @@ Otherwise, the MASA is unable to verify proximity. This requirement is already i
 
 # IANA Considerations {#iana}
 
-## Resource Type Link Target Attribute Values Registry {#iana-core-rt}
-
-Additions to the "Resource Type (rt=) Link Target Attribute Values" IANA registry, within the "CoRE Parameters"
-registry group are specified below.
-
-Reference: \[This RFC\]
-
-Value      | Description
-|-|-|
-`brski`    | Base resource of all Bootstrapping Remote Secure Key Infrastructure (cBRSKI) resources
-`brski.rv` | cBRSKI request voucher resource
-`brski.vs` | cBRSKI voucher status telemetry resource
-`brski.es` | cBRSKI enrollment status telemetry resource
-`ace.est`  | Base resource of all Enrollment over Secure Transport CoAPS (EST-coaps) resources
-{: #iana-core-rt-values title='Resource Type (rt) link target attribute values for cBRSKI and EST-coaps'}
-
-Note that the resource type "`brski`" identifies a base resource in a resource hierarchy on a CoAP server, where its
-sub-resources each have one of the resource types "`brski.*`" as defined by this specification.
-Similarly, the resource type "`ace.est`" identifies a base resource in a resource hierarchy, where its
-sub-resources each have one of the resource types "`ace.est.*`" as defined by {{RFC9148}}.
-
 ## Media Types Registry {#iana-media-types}
 
 This section registers the media type `application/voucher+cose` in the "Media Types" IANA registry.
@@ -1414,7 +1383,7 @@ signed with a COSE_Sign1 structure {{RFC9052}} as defined in this document.
     Encoding considerations:  binary (CBOR)
     Security considerations:  Section 13 of [This RFC], and Section 12
       of [RFC 9052] for the COSE_Sign1 structure that is used.
-    Interoperability considerations:  Section 14.2.2 of [This RFC]
+    Interoperability considerations:  Section 14.1.2 of [This RFC]
     Published specification:  [This RFC]
     Applications that use this media type:  cBRSKI/ANIMA, 6TiSCH, and
       other zero-touch onboarding systems
@@ -1567,17 +1536,22 @@ INSERT_SH_FROM_FILE examples/script-cose-examples/create-cert-MASA.sh END
 This appendix extends the EST-coaps message examples from Appendix A of {{RFC9148}} with cBRSKI messages.
 The CoAP headers are only fully worked out for the first example, enrollstatus.
 
+In these examples the Pledge encodes the request URI path using the Uri-Path-Abbrev Option {{I-D.ietf-core-uri-path-abbrev}}.
+The first line of each request shows the equivalent URI path for readability; this path is not sent as Uri-Path Options.
+
 ## enrollstatus {#es}
 
 A coaps enrollstatus message from Pledge to Registrar can be as follows:
 
 ~~~~
-  REQ: POST /b/es
+  REQ: POST /.well-known/brski/es
     Content-Format: 60 (application/cbor)
+    Uri-Path-Abbrev: 401
     Payload: <binary CBOR encoding of an enrollstatus map>
 ~~~~
 
 The corresponding CoAP header fields for this request are shown below.
+The option number 13 of the Uri-Path-Abbrev Option is the provisional number used in {{I-D.ietf-core-uri-path-abbrev}}.
 
 ~~~
   Ver = 1
@@ -1587,18 +1561,14 @@ The corresponding CoAP header fields for this request are shown below.
   Message ID = 0xab0f
   Token = 0x4d
   Options
-   Option  (Uri-Path)
-     Option Delta = 0xb   (option nr = 11)
-     Option Length = 0x1
-     Option Value = "b"
-   Option  (Uri-Path)
-     Option Delta = 0x0   (option nr = 11)
-     Option Length = 0x2
-     Option Value = "es"
    Option  (Content-Format)
-     Option Delta = 0x1   (option nr = 12)
+     Option Delta = 0xc   (option nr = 12)
      Option Length = 0x1
      Option Value = 60    (application/cbor)
+   Option  (Uri-Path-Abbrev)
+     Option Delta = 0x1   (option nr = 13)
+     Option Length = 0x2
+     Option Value = 401   (/.well-known/brski/es)
   Payload Marker = 0xFF
   Payload = A26776657273696F6E0166737461747573F5 (18 bytes binary)
 ~~~
@@ -1654,6 +1624,7 @@ A coaps voucher_status message from Pledge to Registrar can be as follows:
 ~~~~
   REQ: POST /.well-known/brski/vs
     Content-Format: 60 (application/cbor)
+    Uri-Path-Abbrev: 403
     Payload:
 INSERT_TEXT_FROM_FILE examples/voucher-status.hex END
 ~~~~
@@ -1750,7 +1721,7 @@ and has been sent to the link-local constrained Join Proxy (JP) over CoAPS to JP
 use the default CoAPS UDP port 5684.
 
 ~~~
-  REQ: POST coaps://[JP-link-local-address]/b/rv
+  REQ: POST coaps://[JP-link-local-address]/.well-known/brski/rv
     Content-Format: 836 (application/voucher+cose)
     Payload: <signed_pvr>
 ~~~
@@ -1834,188 +1805,6 @@ on the delta encoding defined by {{RFC9254}}.
 It contains the complete PKIX (DER-encoded X.509v3) certificate of the Registrar's domain CA. This certificate is
 shown in {{cose-example-domain-ca-cert}}.
 
-# Pledge Discovery of Onboarding and Enrollment Options {#pledge-discovery-on-registrar}
-
-The discovery functionality described in this section is informative only:
-it derives from the normative CoRE documents {{RFC6690}}, {{RFC7252}} and from {{RFC9148}}.
-In typical cases, for a constrained Pledge that only supports a single onboarding and enrollment method, this functionality is not needed.
-
-## Pledge Discovery Query for All cBRSKI Resources
-
-A Pledge that wishes to discover the available cBRSKI onboarding options/formats can do a discovery
-operation using CoAP discovery per {{Section 7 of RFC7252}} and {{Section 4 of RFC6690}}. It first sends a CoAP discovery query to the Registrar over the secured DTLS connection.
-The Registrar then responds with a CoRE Link Format payload containing the requested resources, if any.
-
-For example, if the Registrar supports a cBRSKI base resource `/b` in addition to the longer `/.well-known/brski` base
-resource, and supports only the voucher format `application/voucher+cose` (836), and status reporting in both
-CBOR (60) and JSON (50) formats, a CoAP resource discovery request and response may look as follows:
-
-~~~~
-  REQ: GET /.well-known/core?rt=brski*
-
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      </b>;rt=brski,
-      </b/rv>;rt=brski.rv;ct=836,
-      </b/vs>;rt=brski.vs;ct="50 60",
-      </b/es>;rt=brski.es;ct="50 60"
-~~~~
-
-In this case, the Registrar returns only the shorter URI paths matching the query filter, which are located under the
-`/b` base resource. The `/.well-known/brski` based URI paths are not returned, as these are assumed to be well-known
-(i.e. mandatory to support for a Registrar that offers this functionality under `/b`.)
-
-The Registrar is however under no obligation to provide the shorter URLs under `/b`, and may respond to this query with
-only the `/.well-known/brski/\<short-name\>` resources for the short names as defined in
-{{brski-est-short-uri-table}}, if these resources are not hosted anywhere else. This case is shown in the below interaction:
-
-~~~~
-  REQ: GET /.well-known/core?rt=brski*
-
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      </.well-known/brski>;rt=brski,
-      </.well-known/brski/rv>;rt=brski.rv;ct=836,
-      </.well-known/brski/vs>;rt=brski.vs;ct="50 60",
-      </.well-known/brski/es>;rt=brski.es;ct="50 60"
-~~~~
-
-When responding to a discovery request for cBRSKI resources, the Registrar may return the full resource paths for all
- \<short-name\> resources and the content-formats supported by these resources (using ct attributes) as shown in the above examples.
-This is useful when multiple content-formats are supported for a particular resource on the Registrar and the discovering Pledge also supports multiple.
-
-Registrars that have implemented any cBRSKI or EST-coaps URI paths outside of `/.well-known` must process a request on
-the corresponding `/.well-known/brski/\<short-name\>` or `/.well-known/est/\<short-name\>` URI paths identically.
-In particular, a Pledge may use the longer (well-known) and shorter URI paths in any combination.
-
-A Registrar may also be implemented without support for the (optional) CoAP discovery.
-In that case, it may for example return a 4.04 Not Found as shown in the example below, in case the Registrar does not
-host the resource `/.well-known/core` at all.
-In such case, the Pledge cannot discover any onboarding/enrollment options and so it has to rely on the default cBRSKI
-resources under `/.well-known/brski/...` and `/.well-known/est/...`.
-
-~~~~
-  REQ: GET /.well-known/core?rt=brski*
-
-  RES: 4.04 Not Found
-~~~~
-
-## Pledge Discovery Query for the cBRSKI Base Resource
-
-In case the client queries for only `rt=brski` type resources, the Registrar responds with only the base path for the cBRSKI
-resources (`rt=brski`, resource `/b` in earlier examples) and no others.
-(So, the query is "`rt=brski`", without the wildcard character.)
-This is shown in the below example.
-The Pledge in this case requests only the cBRSKI base resource of type `rt=brski` to check if cBRSKI is supported by the
-Registrar and if a shorter-length cBRSKI base resource path is supported or not.
-In this case, the Pledge is not interested to check what voucher request formats, or status telemetry formats --
-other than the mandatory default formats -- are supported.
-The compact response below then shows that the Registrar indeed supports a cBRSKI resource at `/b`:
-
-~~~~
-  REQ: GET /.well-known/core?rt=brski
-
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      </b>;rt=brski
-~~~~
-
-The Pledge can now start using any of the cBRSKI resources `/b/\<short-name\>` in a next CoAP request to the Registrar.
-In above example, again the well-known resource present under `/.well-known/brski` is not returned because this is
-assumed to be well-known to the Pledge and mandatory to support for a Registrar that offers this functionality under `/b`.
-
-As a follow-up example, the Pledge can now start the onboarding by sending its PVR:
-
-~~~~
-  REQ: POST /b/rv
-    Content-Format: 836 (application/voucher+cose)
-    Accept: 836 (application/voucher+cose)
-    Payload: <binary COSE-signed PVR>
-~~~~
-
-
-## Usage of `ct` Attribute
-
-The return of multiple content-formats in the '`ct`' link format attribute by the Registrar allows the Pledge to choose the most appropriate one for a particular operation, and allows extension with new voucher formats.
-Note that only content-format 836 (`application/voucher+cose`) is defined in this document for the voucher request resource (`/rv`), both as request payload and as response payload.
-If the '`ct`' attribute is not indicated for the `/rv` resource in the CoRE Link Format description, this implies that at least format 836 is supported and maybe more.
-
-Note that this specification allows for `application/voucher+cose` payloads to be transmitted over HTTPS, as well as for
-`application/voucher-cms+json` and other formats yet to be defined over CoAP.
-The burden for this flexibility is placed upon the Registrar.
-A Pledge on constrained hardware is expected to support a single format only.
-
-The Pledge needs to support one or more formats for the PVR and resulting voucher.
-The MASA needs to support all formats that the associated Pledges use.
-
-In the below example, a Pledge queries specifically for the `brski.rv` resource type to learn what voucher formats are supported:
-
-~~~~
-  REQ: GET /.well-known/core?rt=brski.rv
-
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      </b/rv>;rt=brski.rv;ct="836 65123 65124"
-~~~~
-
-The Registrar returns 3 supported voucher formats: 836, 65123, and 65124.
-The first is the mandatory `application/voucher+cose`. The other two are numbers from the Experimental Use number range
-of the CoAP Content-Formats sub-registry, which are used as mere examples. The Pledge can now make a selection between the supported formats.
-
-Note that if the Registrar only supports the default content-formats for each cBRSKI resource as specified by this document,
-it may omit the ct attributes in the discovery query response.
-For example as in the following interaction:
-
-~~~~
-  REQ: GET /.well-known/core?rt=brski*
-
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      </b>;rt=brski,
-      </b/rv>;rt=brski.rv,
-      </b/vs>;rt=brski.vs,
-      </b/es>;rt=brski.es
-~~~~
-
-
-## EST-coaps Resource Discovery
-
-The Pledge can also use CoAP discovery to identify enrollment options, for example enrollment using EST-coaps or other methods.
-The below example shows a Pledge that wants to identify EST-coaps enrollment options by sending a discovery query.
-This is done either before or after the voucher has been validated.
-
-~~~~
-  REQ: GET /.well-known/core?rt=ace.est*
-
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      </e/crts>;rt=ace.est.crts;ct="62 281",
-      </e/sen>;rt=ace.est.sen;ct="281 287",
-      </e/sren>;rt=ace.est.sren;ct="281 287",
-      </e/att>;rt=ace.est.att,
-      </e/skg>;rt=ace.est.skg,
-      </e/skc>;rt=ace.est.skc
-~~~~
-
-The response from the Registrar indicates that EST-coaps enrollment (`/sen`) and re-enrollment (`/sren`) is supported,
-with a choice of two content-formats for the response payload:
-either a PKCS#7 container with a single LDevID certificate (`application/pkcs7-mime;smime-type=certs-only`, content-format 281)
-which is the BRSKI {{RFC8995}} encoding, or just a single LDevID certificate (`application/pkix-cert`, content-format 287)
-which is the default cBRSKI encoding.
-
-For the EST `cacerts` resource (`/crts`) there are two content-formats supported:
-an `application/multipart-core` container (62) per {{multipart-core}}, which is the cBRSKI encoding,
-or a PKCS#7 container with all CA certificates (281) per {{RFC9148}}.
-
-The Pledge can now send a CoAP request to one of the discovered resources, with the Accept Option to indicate
-which return payload content-format the Pledge wants to receive.
-
 # Acknowledgements
 {:numbered="false"}
 
@@ -2047,6 +1836,8 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     MASA pinning policy: prefer pinning the Registrar's public key, or its hash, in a nonced voucher.
     Move EST-coaps procedures after onboarding (renewal, re-enrollment) out of scope.
     Use only the multipart Content-Format (62) for the `/crts` resource in cBRSKI.
+    Use only the well-known URI paths: remove the appendix on Pledge discovery of Registrar resources, and the registrations of resource types (`rt`).
+    Recommend the CoAP Uri-Path-Abbrev Option for a Pledge, and use it in the examples.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
