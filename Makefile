@@ -1,3 +1,9 @@
+# Use the tools from a local Python virtual environment (such as xml2rfc), if there is one.
+# Create it with: python3 -m venv .venv && .venv/bin/pip install xml2rfc
+ifneq ($(wildcard .venv/bin),)
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+endif
+
 DRAFT:=constrained-voucher
 VERSION:=$(shell ./getver ${DRAFT}.mkd )
 EXAMPLES=two-ca-chain.txt
