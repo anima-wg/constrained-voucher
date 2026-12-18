@@ -1,7 +1,7 @@
 ---
 title: Constrained Bootstrapping Remote Secure Key Infrastructure (cBRSKI)
 abbrev: Constrained BRSKI (cBRSKI)
-docname: draft-ietf-anima-constrained-voucher-32
+docname: draft-ietf-anima-constrained-voucher-33
 
 stand_alone: true
 
@@ -51,7 +51,6 @@ normative:
   RFC6690:
   RFC6762:
   RFC7030:
-  RFC7250:
   RFC7252:
   RFC7959:
   RFC8446:
@@ -101,6 +100,7 @@ informative:
   I-D.ietf-anima-brski-discovery:
   I-D.ietf-cose-cbor-encoded-cert:
   I-D.ietf-uta-tls13-iot-profile:
+  I-D.ietf-lake-authz:
   COSE-registry:
     title: "CBOR Object Signing and Encryption (COSE) registry group"
     target: "https://www.iana.org/assignments/cose/cose.xhtml"
@@ -148,7 +148,10 @@ The BRSKI solution described in {{RFC8995}} was designed to be modular, and this
 This document uses the constrained voucher and voucher request artifacts defined in {{RFC8366bis}} for a constrained
 version of the BRSKI protocol: cBRSKI.
 The cBRSKI protocol uses the CoAP-based version of EST (EST-coaps from {{RFC9148}}) rather than the EST over HTTPS {{RFC7030}}.
-cBRSKI is itself scalable to multiple resource levels through the definition of optional functions. {{appendix-pledge-profiles}} illustrates this.
+A cBRSKI Pledge supports PKIX certificates: it has an IDevID certificate and enrolls to obtain an LDevID certificate.
+Onboarding of devices that do not use certificates is out of scope of this document.
+A lightweight onboarding protocol that can operate without certificates is defined in {{I-D.ietf-lake-authz}}.
+For 6TiSCH networks, {{RFC9031}} defines a network join procedure without certificates, which is based on a pre-shared key.
 
 In BRSKI, the {{RFC8366bis}} voucher data is by default serialized to JSON with a signature in CMS {{RFC5652}}.
 cBRSKI uses the CBOR {{RFC8949}} voucher data serialization defined by {{RFC8366bis}}, and applies a new COSE {{RFC9052}} signature format as
@@ -161,9 +164,6 @@ The HTTP connection (between Registrar and MASA) is to be protected using TLS (H
 {{overview}} to {{discovery}} define the default cBRSKI protocol, by means of additions to and modifications of regular BRSKI.
 {{discovery-considerations}} considers some variations of the protocol, specific to particular deployments or IoT networking technologies.
 Next in {{design-considerations}}, some considerations for the design and implementation of cBRSKI components are provided.
-
-{{rpk-considerations}} introduces a variant of cBRSKI for the most-constrained Pledges, using Raw Public Keys (RPK).
-This variant achieves smaller sizes of data objects and avoids doing certain costly PKIX verification operations on the Pledge.
 
 {{pledge-discovery-on-registrar}} provides more details on how a Pledge may discover the various onboarding/enrollment options that a
 Registrar provides. Implementing these methods is optional for a Pledge.
@@ -234,19 +234,18 @@ The Pledge signs using the private key of its IDevID.
 The constrained voucher MUST be signed by the MASA. Also in this case, COSE is used for signing.
 
 For the constrained voucher request (PVR) the default method for the Pledge to identify the Registrar is using the
-Registrar's full PKIX certificate. But when operating PKIX-less
-as described in {{rpk-considerations}}, the Registrar's Raw Public Key (RPK) is used for this.
+Registrar's public key, or a hash of it. This results in a smaller PVR than when the Registrar's full PKIX certificate is included, which is also supported ({{artifacts}}).
 
-For the constrained voucher the default method to indicate ("pin") a trusted domain identity is the domain's PKIX CA certificate,
-but when operating PKIX-less instead the RPK of the Registrar is pinned.
+For the constrained voucher the default method to indicate ("pin") a trusted domain identity is the domain's PKIX CA certificate.
+To reduce the size of the voucher, the MASA can instead pin the Registrar's public key, or a hash of it ({{pinned-with-rpk}}).
 
 For certificates, cBRSKI currently uses the X.509 format, like BRSKI. The protocol and data formats are defined such that future extension to other certificate formats is enabled. For example, CBOR-encoded and COSE-signed
 C509 certificates ({{I-D.ietf-cose-cbor-encoded-cert}}) may provide data size savings as well as code sharing benefits with CBOR/COSE libraries, when applied to cBRSKI.
 
 The BRSKI architecture mandates that the MASA be aware of the capabilities of the Pledge.
 This is not a drawback as a Pledge is constructed by a manufacturer which also arranges for the MASA to be aware of the inventory of devices.
-The MASA therefore knows if the Pledge supports PKIX operations, or if it is limited to RPK operations only.
-Based upon this, the MASA can select which attributes to use in the voucher for certain operations, like the pinning of the Registrar or domain identity.
+The MASA therefore knows which pinning attributes the Pledge supports.
+Based upon this, the MASA can select which attribute to use in the voucher for the pinning of the Registrar or domain identity.
 
 
 # Updates to RFC 8995 and RFC 9148
@@ -256,6 +255,8 @@ This section details the ways in which this document updates other RFCs.
 This document Updates {{RFC8995}} because it adds normative requirements on:
 
 * how pinning in vouchers is done ({{pinning}}),
+
+* how a Pledge identifies the Registrar in its voucher request, which can be done with the Registrar's public key instead of its certificate ({{artifacts}}),
 
 * the use of TLS Server Name Indicator (SNI) ({{sni}}, {{sni-masa}}),
 
@@ -777,21 +778,21 @@ In case of a nonceless voucher, depending on the trust level, the MASA pins the 
 medium trust, implying that any Registrar of that sub-domain is acceptable), or even the "domain CA" certificate (in case of high trust in the customer, and possibly a pre-agreed need of the
 customer to obtain flexible long-lived vouchers).
 
-## Pinning of Raw Public Keys (RPK) {#pinned-with-rpk}
+## Pinning of the Registrar's Public Key {#pinned-with-rpk}
 
-Specifically for the most-constrained use cases, the pinning of the raw public key (RPK) of the Registrar is also supported in the constrained voucher, instead of a PKIX certificate.
-This is used by the RPK variant of cBRSKI described in {{rpk-considerations}}, but it can also be used in the default cBRSKI flow as a means to reduce voucher size.
+To reduce the size of the voucher, the MASA can pin the public key of the Registrar instead of a PKIX certificate.
+Following {{RFC8366bis}}, this key is called the Raw Public Key (RPK) of the Registrar.
+If an RPK is pinned, it MUST be the public key of the Registrar's End-Entity certificate (RPK3 in {{fig-pinning}}).
 
-For both cases, if an RPK is pinned, it MUST be the RPK of the Registrar, which equals the public key of the Registrar's EE certificate.
-
-When the Pledge is known by MASA to support the RPK variant only, the voucher produced by the MASA pins the RPK of the Registrar in either the '`pinned-domain-pubk`'
-or '`pinned-domain-pubk-sha256`' attribute of the voucher data.
-This is described in more detail in {{RFC8366bis}} and {{rpk-considerations}}.
-
-When the Pledge is known by MASA to support PKIX operations, the '`pinned-domain-cert`' attribute present in a voucher normally pins a domain certificate.
+The '`pinned-domain-cert`' attribute present in a voucher normally pins a domain certificate.
 That can be either the End-Entity certificate of the Registrar, or the certificate of a domain CA, as specified in {{masa-pinning-policy}}.
-However, if the Pledge is known by MASA to also support RPK pinning and the MASA policy intends to pin the Registrar in the voucher (and not a CA), then MASA SHOULD pin the
-RPK (RPK3 in {{fig-pinning}}) of the Registrar instead of the Registrar's End-Entity certificate to save space in the voucher.
+However, if the Pledge is known by MASA to support RPK pinning and the MASA policy intends to pin the Registrar in the voucher (and not a CA), then MASA SHOULD pin the
+RPK of the Registrar in a '`pinned-domain-pubk`' or '`pinned-domain-pubk-sha256`' attribute, instead of pinning the Registrar's End-Entity certificate, to save space in the voucher.
+
+A Pledge that receives a voucher with a pinned RPK MUST verify that it matches the public key of the End-Entity certificate that the Registrar presented in the current DTLS handshake.
+A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RFC8995}}).
+
+Since a pinned RPK does not provide a domain CA certificate, the Pledge obtains its domain trust anchors using the "CA certificates request" (`/crts`), see {{brski-est-extensions-pledge}}.
 
 ~~~~ aasvg
 {::include pinning-options.txt}
@@ -806,11 +807,15 @@ The present section provides some examples of these artifacts and defines a new 
 
 Compared to the first voucher request definition done in {{RFC8995}}, the constrained voucher request adds the attributes
 '`proximity-registrar-pubk`' and '`proximity-registrar-pubk-sha256`'.
-One of these is optionally used to replace the '`proximity-registrar-cert`' attribute, for a smaller voucher request data size -
-useful for the most constrained cases.
+One of these is used instead of the '`proximity-registrar-cert`' attribute, for a smaller voucher request data size.
+The value of '`proximity-registrar-pubk`' is the SubjectPublicKeyInfo of the Registrar's End-Entity certificate, as received by the Pledge in the DTLS handshake.
+The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that SubjectPublicKeyInfo.
+
+A Pledge uses one of '`proximity-registrar-pubk`', '`proximity-registrar-pubk-sha256`' or '`proximity-registrar-cert`' in its PVR.
+A Registrar MUST support a PVR that uses any one of these attributes.
 
 The constrained voucher adds the attributes '`pinned-domain-pubk`' and '`pinned-domain-pubk-sha256`' to pin an RPK.
-One of these is optionally used instead of the '`pinned-domain-cert`' attribute, for a smaller voucher data size.
+One of these can be used instead of the '`pinned-domain-cert`' attribute, for a smaller voucher data size.
 
 ## Example Artifacts
 
@@ -1022,10 +1027,10 @@ There is no voucher size impact of including this certificate chain in an unprot
 constrained networks, because the Registrar will remove this unprotected attribute prior to forwarding the voucher
 response to the Pledge, as defined in {{brski-extensions-registrar}}.
 
-Note that cBRSKI currently does not support signing the voucher with an RPK for which there is no corresponding
+Note that cBRSKI currently does not support signing the voucher with a key for which there is no corresponding
 certificate at all.
-If the MASA wants to sign a voucher with an RPK that is not part of any PKIX hierarchy, it creates
-a single self-signed "placeholder" root CA certificate that uses the designated RPK as the public key.
+If the MASA wants to sign a voucher with a key that is not part of any PKIX hierarchy, it creates
+a single self-signed "placeholder" root CA certificate that uses the designated key as the public key.
 This "placeholder" certificate is then included as the sole certificate in an unprotected '`x5bag`' header parameter,
 as defined in the previous paragraph.
 
@@ -1059,7 +1064,7 @@ COSE header parameter (see {{sign-voucher-masa}}), it MUST validate that one of 
 
 1. The signature chain is a single self-signed root CA certificate with a correct signature; and the public key in
    this certificate is also the public key that signed the voucher. This represents the case where a voucher has been
-   effectively signed with an RPK.
+   effectively signed with a key that is not part of any PKIX hierarchy.
 2. The signature chain consists of one or more certificates that can be chained to a known (preconfigured) trust root
    in the Registrar.
 
@@ -1314,65 +1319,6 @@ There will be cases where a Registrar does not support a new format that a new P
 The responsibility for supporting new formats is on the Registrar.
 
 
-# Raw Public Key Variant {#rpk-considerations}
-
-
-## Introduction and Scope
-
-This section introduces a cBRSKI variant to further reduce the data volume and complexity of the cBRSKI onboarding.
-The use of a raw public key (RPK) in the pinning process can significantly reduce the number of bytes sent over the wire and the number of round trips, and reduce the code footprint in a Pledge.
-But it comes with a few significant operational limitations.
-
-One simplification that comes with RPK use is that a Pledge can avoid doing PKIX operations, such as certificate chain validation.
-
-## DTLS Connection and Registrar Trust Anchor
-
-When the Pledge first connects to the Registrar, the connection to the Registrar is provisional, as explained in {{Section 5.6.2 of RFC8995}}.
-The Registrar normally provides its public key in a TLSServerCertificate, and the Pledge uses that to validate the integrity of the DTLS connection, but it does not validate the identity of
-the provided certificate.
-
-As the TLSServerCertificate object is never verified directly by the Pledge, sending it can be considered superfluous.
-So instead of using a (TLSServer)Certificate of type X509 (see {{Section 4.4.2 of RFC8446}}),
-a RawPublicKey object (as defined by {{RFC7250}}) is used.
-
-A Registrar operating in a mixed environment can determine whether to send a PKIX certificate chain or a Raw Public Key to the Pledge: this is signaled by the Pledge.
-In the case the Pledge needs an RPK, it includes the server\_certificate\_type of RawPublicKey.
-This is shown in {{Section 5 of RFC7250}}.
-
-The Pledge MUST send a client\_certificate\_type of X509 (not an RPK), so that the Registrar can properly identify the Pledge and distill the MASA URI information from its IDevID certificate.
-
-## The Pledge Voucher Request
-
-The Pledge puts the Registrar's public key into the '`proximity-registrar-pubk`' attribute of the Pledge Voucher Request (PVR).
-The '`proximity-registrar-pubk-sha256`' can alternatively be used for efficiency, if the 32-bytes of a SHA256 hash turns out to be smaller than a typical ECDSA key.
-
-As the format of the '`proximity-registrar-pubk`' attribute is identical to the TLS RawPublicKey data object, no manipulation at all is needed to insert this attribute into the PVR.
-This approach reduces the size of the PVR significantly, compared to including the full certificate.
-
-## The Voucher Response
-
-A returned voucher will have a '`pinned-domain-pubk`' attribute with the identical key as was found in the '`proximity-registrar-pubk`' attribute above, as well as being identical to the
-Registrar's RPK in the currently active DTLS connection.
-(Or alternatively the MASA may include the '`pinned-domain-pubk-sha256`' attribute if it knows the Pledge supports this attribute.)
-
-Validation of this key by the Pledge is what takes the DTLS connection out of the provisional state; see {{Section 5.6.2 of RFC8995}} for more details.
-
-The received voucher needs to be validated by the Pledge.
-The Pledge needs to have a public key to validate the signature from the MASA on the voucher.
-
-The MASA's public key counterpart of the (private) MASA signing key MUST be already installed in the Pledge at manufacturing time.
-Otherwise, the Pledge cannot validate the voucher's signature.
-
-## The Enrollment Phase
-
-A Pledge that does not support PKIX operations cannot use EST to enroll; it has to use
-another method for enrollment without certificates and the Registrar has to support this method also. For example, an enrollment process that
-records an RPK owned by the Pledge as a legitimate entity that is part of the domain.
-
-It is possible that the Pledge will not enroll after obtaining a valid voucher, but instead will do only a network join operation (see for example {{RFC9031}}).
-How the Pledge discovers this method and details of such enrollment methods are out of scope of this document.
-
-
 # Security Considerations {#security}
 
 ## Duplicate Serial Numbers
@@ -1504,9 +1450,9 @@ signed with a COSE_Sign1 structure {{RFC9052}} as defined in this document.
     Required parameters:  N/A
     Optional parameters:  N/A
     Encoding considerations:  binary (CBOR)
-    Security considerations:  Section 14 of [This RFC], and Section 12
+    Security considerations:  Section 13 of [This RFC], and Section 12
       of [RFC 9052] for the COSE_Sign1 structure that is used.
-    Interoperability considerations:  Section 15.2.2 of [This RFC]
+    Interoperability considerations:  Section 14.2.2 of [This RFC]
     Published specification:  [This RFC]
     Applications that use this media type:  cBRSKI/ANIMA, 6TiSCH, and
       other zero-touch onboarding systems
@@ -1926,69 +1872,11 @@ on the delta encoding defined by {{RFC9254}}.
 It contains the complete PKIX (DER-encoded X.509v3) certificate of the Registrar's domain CA. This certificate is
 shown in {{cose-example-domain-ca-cert}}.
 
-# Pledge Device Class Profiles {#appendix-pledge-profiles}
-
-cBRSKI allows implementers to select between various functional options for the Pledge,
-yielding different code size footprints and different requirements on Pledge hardware.
-Thus for each product type an optimal trade-off between functionality, development/maintenance cost and hardware cost can be made.
-
-This appendix illustrates different selection outcomes by means of defining different example "profiles" of constrained Pledges. In the following
-subsections, these profiles are defined and a comparison is provided.
-
-## Minimal Pledge {#profile-min}
-The Minimal Pledge profile (Min) aims to reduce code size and hardware cost to a minimum. This comes with some severe functional restrictions, in particular:
-
-* No support for EST re-enrollment: whenever this would be needed, a factory reset followed by a new onboarding process is required.
-* No support for change of Registrar: for this case, a factory reset followed by a new onboarding process is required.
-
-This profile would be appropriate for single-use devices which must be replaced rather than re-deployed.
-That might include medical devices, but also sensors used during construction, such as concrete temperature sensors.
-
-## Typical Pledge {#profile-typ}
-The Typical Pledge profile (Typ) aims to support a typical cBRSKI feature set including EST re-enrollment support and Registrar changes.
-
-## Full-featured Pledge {#profile-full}
-The Full-featured Pledge profile (Full) illustrates a Pledge category that supports multiple onboarding methods, hardware real-time clock, BRSKI/EST resource discovery, and
-CSR Attributes request/response. It also supports most of the optional features defined in this specification.
-
-## Comparison Chart of Pledge Classes
-The below table specifies the functions implemented in the three example Pledge classes Min ({{profile-min}}), Typ ({{profile-typ}}) and Full ({{profile-full}}).
-
-|Functions Implemented |Min|Typ|Full
-|-|:-:|:-:|:-:
-|**General** |   |   |
-|Support cBRSKI onboarding| Y | Y | Y
-|Support other onboarding method(s)| - | - | Y
-|Real-time clock and cert time checks| - | - | Y
-|**cBRSKI** |   |   |
-|CoAP discovery for `rt=brski*` | - | - | Y
-|Support pinned Registrar public key (RPK) | Y | - | Y
-|Support pinned Registrar certificate | - | Y | Y
-|Support pinned Domain CA | - | Y | Y
-|**EST-coaps**|   |   |
-|Explicit TA database size (#certs) | 0 | 3 | 8
-|CoAP discovery for `rt=ace.est*` | - | - | Y
-|GET `/att` and response parsing | - | - | Y
-|GET `/crts` format 62 (multiple CA certs) | - | Y | Y
-|GET `/crts` format 281 (multiple CA certs) | - | - | Y
-|ETag handling support for GET `/crts` | - | Y | Y
-|Re-enrollment supported | - (*) | Y | Y
-|{{brski-est-extensions-pledge}} optimized procedure | Y | Y | -
-|Pro-active re-enrollment at own initiative | - | - | Y
-|Periodic trust anchor retrieval GET `/crts` | - (*) | Y | Y
-|Supports change of Registrar identity | - (*) | Y | Y
-{: #comparison-pledge-classes-table title='Comparison Chart of Pledge Classes Min, Typ and Full'}
-
-Notes: (*) means only possible via a factory-reset followed by a new cBRSKI onboarding procedure.
-
-
 # Pledge Discovery of Onboarding and Enrollment Options {#pledge-discovery-on-registrar}
 
 The discovery functionality described in this section is informative only:
 it derives from the normative CoRE documents {{RFC6690}}, {{RFC7252}} and from {{RFC9148}}.
 In typical cases, for a constrained Pledge that only supports a single onboarding and enrollment method, this functionality is not needed.
-
-Note that the full-featured Pledge class defined in {{profile-full}} does support CoAP discovery functionality.
 
 ## Pledge Discovery Query for All cBRSKI Resources
 
@@ -2188,6 +2076,11 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
 
 # Changelog
 {:numbered="false"}
+
+-33:
+    Remove the Raw Public Key (RPK) variant for Pledges without PKIX certificate support, including the RFC 7250 DTLS handshake.
+    Make the Registrar's public key the default method to identify the Registrar in a PVR.
+    Remove the appendix with Pledge device class profiles.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
