@@ -15,5 +15,6 @@ make
 cbor2diag.rb  (in Ruby, install with 'gem install cbor-diag' - see https://github.com/cabo/cbor-diag )
 xxd
 hexdump
-openssl (tested on 3.0.13 - earlier and later versions can have significant API/CLI differences)
+openssl (tested on 3.5.5; 3.4 or newer is required for the '-not_after' option that create-cert-Pledge.sh uses.
+         Other versions can have significant API/CLI differences.)
 ```

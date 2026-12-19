@@ -1499,7 +1499,7 @@ This informative appendix shows example Bash shell scripts to generate test PKIX
 The shell scripts cannot be run stand-alone because they depend on input files which are not all included in this appendix. Nevertheless,
 these scripts may provide guidance on how OpenSSL can be configured for generating cBRSKI certificates.
 
-The scripts were tested with OpenSSL 3.0.2. Older versions may not work -- OpenSSL 1.1.1 for example does not support all extensions used.
+The scripts were tested with OpenSSL 3.5.5. OpenSSL 3.4 or newer is required, because the script for the Pledge IDevID certificate uses the '`-not_after`' option.
 
 INSERT_SH_FROM_FILE examples/script-cose-examples/create-cert-Pledge.sh END
 INSERT_CODE_FROM_FILE examples/script-cose-examples/x509v3.ext END
@@ -1727,7 +1727,8 @@ The Content-Type and Accept headers indicate the constrained voucher format that
 Because the Pledge used this format in the PVR, the JRC must also use this format in the RVR.
 
 ~~~
-  REQ: POST https://masa.stok.nl/.well-known/brski/requestvoucher
+  REQ: POST /.well-known/brski/requestvoucher
+    Host: masa.stok.example.com
     Content-Type: application/voucher+cose
     Accept: application/voucher+cose
     Body: <signed_rvr>

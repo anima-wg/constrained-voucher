@@ -9,7 +9,7 @@ NAME=masa_ca
 
 # create csr
 openssl req -new -key keys/privkey_masa_ca.pem -out $NAME.csr \
-            -subj "/CN=masa.stok.nl/O=vanderstok/L=Helmond/C=NL"
+ -subj "/CN=Stok MASA CA/O=vanderstok/L=Helmond/C=NL"
 
 # sign csr
 mkdir output >& /dev/null
