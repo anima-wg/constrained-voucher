@@ -1089,7 +1089,7 @@ Zero, one, or multiple Join Proxies may respond.
 The handling of multiple responses and absence of responses cases follow the guidelines of {{Section 4 of RFC8995}}.
 The discovery message is a CoAP GET request on the URI path `/.well-known/core` using a URI query "`brski-jp=*`".
 The Pledge can send this URI path in abbreviated form, using the Uri-Path-Abbrev Option ({{uri-path-abbrev}}) with value 0,
-as the examples below show. This relies on Join Proxies supporting this option.
+as the examples below show.
 This target attribute ('`brski-jp`') is defined for the specific purpose of discovering/advertising the join-port
 in {{Section 8.2 of I-D.ietf-anima-constrained-join-proxy}}.
 
@@ -1108,6 +1108,7 @@ In this example, the Join Proxy has allocated the dedicated UDP port 8485 for DT
 ~~~ coap
 GET coap://[ff02::fd]/.well-known/core?brski-jp=*
 Uri-Path-Abbrev: 0
+Uri-Query: brski-jp=*
 
 2.05 Content
 Content-Format: 40 (application/link-format)
@@ -1122,6 +1123,7 @@ two Join Proxies for initiating its DTLS connection.
 ~~~ coap
 GET coap://[ff02::fd]/.well-known/core?brski-jp=*
 Uri-Path-Abbrev: 0
+Uri-Query: brski-jp=*
 
 Response from the first Join Proxy:
 2.05 Content
@@ -1142,6 +1144,7 @@ The Pledge may now select one of the two CoAP endpoints for initiating its DTLS 
 ~~~ coap
 GET coap://[ff02::fd]/.well-known/core?brski-jp=*
 Uri-Path-Abbrev: 0
+Uri-Query: brski-jp=*
 
 2.05 Content
 Content-Format: 40 (application/link-format)
