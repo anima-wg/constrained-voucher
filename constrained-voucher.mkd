@@ -837,7 +837,7 @@ An example of the supported COSE_Sign1 object structure containing a Pledge Vouc
 The {{COSE-registry}} specifies the integers/encoding for the '`alg`' field. The '`alg`'
 field restricts the key usage for verification of this COSE object to a particular cryptographic algorithm.
 
-### Signing of Registrar Voucher Request (RVR)
+### Signing of Registrar Voucher Request (RVR) {#sign-rvr}
 
 A Registrar MUST include a COSE '`x5bag`' structure in the RVR as explained in {{registrar-identity}}.
 Below, an example Registrar Voucher Request (RVR) is shown that includes the '`x5bag`' unprotected
@@ -1662,7 +1662,7 @@ All keys and PKIX certificates used for the examples have been generated with Op
 Below the certificates are listed that accompany the keys shown above. Each certificate description is followed by the hexadecimal representation of the X.509 ASN.1 DER encoded certificate.
 This representation can be for example decoded using an online ASN.1 decoder.
 
-### Pledge IDevID Certificate
+### Pledge IDevID Certificate {#cose-example-pledge-cert}
 
 INSERT_X509_FROM_FILE examples/cose-examples/pledge.txt END
 
@@ -1749,6 +1749,20 @@ INSERT_HEX_FROM_FILE examples/cose-examples/rvr.hex END
 The representation of signed_rvr in CBOR diagnostic format (with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/rvr.txt END
+
+The unprotected COSE header contains an '`x5bag`' attribute (key 32) with three certificates:
+
+* the Registrar certificate ({{cosesign-registrar-cert}}), whose private key signed the RVR,
+
+* the domain CA certificate ({{cose-example-domain-ca-cert}}), which issued the Registrar certificate,
+
+* the Pledge's IDevID certificate ({{cose-example-pledge-cert}}).
+
+The first two form the signing certificate chain of the Registrar ({{registrar-identity}}).
+The third is the certificate that the Pledge used to identify itself in the DTLS handshake with the Registrar ({{sign-rvr}}).
+In this example the Pledge sent only its IDevID certificate in that handshake. The MASA CA certificate that issued it
+is a root CA certificate, which the MASA has, and it is not included.
+The order of the certificates in an '`x5bag`' has no meaning ({{RFC9360}}).
 
 
 ## COSE-signed Voucher from MASA   {#voucher-example}
@@ -1843,6 +1857,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Require Registrar support for secp384r1 in DTLS.
     Clarify which value is hashed for the '`pinned-domain-pubk-sha256`' and '`proximity-registrar-pubk-sha256`' attributes.
     Regenerate the examples: new certificates, one consistent set of PVR, RVR and voucher, and a voucher that pins the hash of the Registrar's public key.
+    Explain the contents of the '`x5bag`' in the RVR example.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
