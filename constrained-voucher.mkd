@@ -254,6 +254,8 @@ This document Updates {{RFC8995}} because it adds normative requirements on:
 
 * the use of TLS Server Name Indicator (SNI) ({{sni}}, {{sni-masa}}),
 
+* which certificates a Pledge sends in its DTLS handshake with the Registrar ({{idevid-auth}}),
+
 * the EST operations that a Pledge performs for its enrollment: the CA certificates request is required, and the CSR attributes request is not ({{brski-est-extensions-pledge}}),
 
 * what Extended Key Usage attributes are required for each certificate ({{registrar-certificate-requirement-server}}, {{registrar-certificate-requirement-client}}),
@@ -315,13 +317,24 @@ only one signature algorithm implementation.
 To enable Pledges with different types of IDevID keys to authenticate, a Registrar MUST also support the digital signature
 algorithms ecdsa_secp384r1_sha384 and ed25519, and the elliptic curve groups secp384r1 and x25519 (see {{RFC9846}}).
 
-### DTLS Client Certificates: IDevID authentication
+### DTLS Client Certificates: IDevID authentication {#idevid-auth}
 
 As described in {{Section 5.1 of RFC8995}}, the Pledge makes a connection to the Registrar using a TLS Client Certificate for authentication.
 This is the Pledge's IDevID certificate, which is now used for DTLS.
 
-Subsequently the Pledge will send a Pledge Voucher Request (PVR). Further elements of Pledge authentication may be present in the PVR,
-as detailed in {{VR-COSE}}.
+In its DTLS Certificate message, the Pledge sends its IDevID certificate followed by the certificates of any intermediate CAs
+between the IDevID certificate and the manufacturer's root CA. The Pledge MUST include these intermediate CA certificates, so that the
+Registrar and the MASA can build the certificate chain.
+The Pledge SHOULD NOT include the root CA certificate itself.
+This trust anchor can be omitted per {{Section 4.5.1 of RFC9846}}, and including
+it would only increase the size of the handshake on a constrained network.
+Note that a Registrar cannot use a root CA certificate that it receives in
+a handshake as a trust anchor to authenticate a Pledge.
+How a Registrar obtains the trust anchors of manufacturers to validate their IDevID certificates is out of scope, as stated
+in {{Section 5.1 of RFC8995}}; {{Section 11.5 of RFC8995}} lists possible methods.
+
+After the DTLS handshake completes, the Pledge will send a Pledge Voucher Request (PVR).
+Further elements of Pledge authentication may be present in the PVR, as detailed in {{VR-COSE}}.
 
 ### DTLS Handshake Fragmentation Considerations {#dtls-fragments}
 
@@ -867,9 +880,9 @@ certificate of the domain CA that issued it, and the Pledge's IDevID certificate
 ~~~~
 
 Besides storing the Registrar's own RVR-signing certificate chain (per {{registrar-identity}}), the Registrar MUST
-include in the same '`x5bag`' structure all the certificates that the Pledge used to identify
-itself in the Pledge/Registrar DTLS handshake, including the End-Entity (IDevID) certificate and all CAs up to the
-root CA.
+include in the same '`x5bag`' structure all the certificates that the Pledge sent to identify
+itself in the Pledge/Registrar DTLS handshake: the End-Entity (IDevID) certificate and any intermediate CA certificates
+({{idevid-auth}}). The root CA certificate of the Pledge's manufacturer is normally not among these.
 This serves two purposes:
 
 1. A MASA that does not store the IDevIDs for all Pledges and their related sub-CAs is still able to reconstruct the
@@ -1792,7 +1805,7 @@ The unprotected COSE header contains an '`x5bag`' attribute (key 32) with three 
 The first two form the signing certificate chain of the Registrar ({{registrar-identity}}).
 The third is the certificate that the Pledge used to identify itself in the DTLS handshake with the Registrar ({{sign-rvr}}).
 In this example the Pledge sent only its IDevID certificate in that handshake. The MASA CA certificate that issued the IDevID
-is a root CA certificate, which the MASA already has, and it is not included by the Pledge.
+is a root CA certificate, which the MASA already has, and it is not included by the Pledge ({{idevid-auth}}).
 The order of the certificates in an '`x5bag`' has no meaning ({{RFC9360}}).
 
 
@@ -1898,6 +1911,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Explain the contents of the '`x5bag`' in the RVR example.
     Use one uniform notation for the CoAP and HTTP message examples; show payloads in CBOR diagnostic notation.
     Write elided bytes inside the byte string literal, as in h'A119 ... 3839'; define this notation in the Terminology section.
+    Specify which certificates the Pledge sends in the DTLS handshake: its IDevID and intermediate CA certificates, not the root CA certificate.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
