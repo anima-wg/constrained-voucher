@@ -711,6 +711,9 @@ However, if the Pledge is known by MASA to support RPK pinning and the MASA poli
 RPK of the Registrar in a '`pinned-domain-pubk`' or '`pinned-domain-pubk-sha256`' attribute, instead of pinning the Registrar's End-Entity certificate, to save space in the voucher.
 The MASA selects between these two attributes based on what the Pledge supports. The '`pinned-domain-pubk-sha256`' attribute results in the smallest voucher.
 
+The value of '`pinned-domain-pubk`' is the DER-encoded SubjectPublicKeyInfo of the Registrar's public key, as defined in {{RFC8366bis}}.
+The value of '`pinned-domain-pubk-sha256`' is the SHA-256 hash of that DER-encoded SubjectPublicKeyInfo, i.e. of the value that '`pinned-domain-pubk`' would carry.
+
 A Pledge that receives a voucher with a pinned RPK MUST verify that it matches the public key of the End-Entity certificate that the Registrar presented in the current DTLS handshake.
 A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RFC8995}}).
 
@@ -728,8 +731,8 @@ The present section provides some examples of these artifacts and defines a new 
 Compared to the first voucher request definition done in {{RFC8995}}, the constrained voucher request adds the attributes
 '`proximity-registrar-pubk`' and '`proximity-registrar-pubk-sha256`'.
 One of these is used instead of the '`proximity-registrar-cert`' attribute, for a smaller voucher request data size.
-The value of '`proximity-registrar-pubk`' is the SubjectPublicKeyInfo of the Registrar's End-Entity certificate, as received by the Pledge in the DTLS handshake.
-The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that SubjectPublicKeyInfo.
+The value of '`proximity-registrar-pubk`' is the DER-encoded SubjectPublicKeyInfo of the Registrar's End-Entity certificate, as received by the Pledge in the DTLS handshake.
+The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that DER-encoded SubjectPublicKeyInfo, i.e. of the value that '`proximity-registrar-pubk`' would carry.
 
 A Pledge uses one of '`proximity-registrar-pubk`', '`proximity-registrar-pubk-sha256`' or '`proximity-registrar-cert`' in its PVR.
 A Registrar MUST support a PVR that uses any one of these attributes.
@@ -1819,6 +1822,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Require TLS 1.3 or newer between Registrar and MASA.
     Crypto agility: define the COSE signature algorithms that a Registrar supports, including ESP384, HSS-LMS and ML-DSA-44; a Registrar does not reject artifacts with other algorithms.
     Require Registrar support for secp384r1 in DTLS.
+    Clarify which value is hashed for the '`pinned-domain-pubk-sha256`' and '`proximity-registrar-pubk-sha256`' attributes.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
