@@ -97,7 +97,6 @@ informative:
   I-D.ietf-6lo-mesh-link-establishment:
   I-D.ietf-anima-masa-considerations:
   I-D.ietf-anima-jws-voucher:
-  I-D.ietf-cbor-edn-literals:
   I-D.ietf-anima-brski-discovery:
   I-D.ietf-cose-cbor-encoded-cert:
   I-D.ietf-lake-authz:
@@ -165,7 +164,7 @@ The HTTP connection (between Registrar and MASA) is to be protected using TLS (H
 {{discovery-considerations}} considers some variations of the protocol, specific to particular deployments or IoT networking technologies.
 Next in {{design-considerations}}, some considerations for the design and implementation of cBRSKI components are provided.
 
-# Terminology          {#Terminology}
+# Terminology and Notation {#Terminology}
 
 The following terms are defined in {{RFC8366bis}}, and are used identically as in that document:
 Artifact, Attribute, Domain, Join Registrar and Coordinator (JRC), Malicious Registrar, Manufacturer Authorized Signing Authority
@@ -191,8 +190,8 @@ The terms "PKIX Certificate" and "certificate" both refer to the X.509v3 profile
 In code examples, the string "\<CODE BEGINS\>" denotes the start of a code example and "\<CODE ENDS\>" the end of the code example.
 "lf added" means that extra linefeed characters were added to an example to make lines fit in this document.
 
+CBOR data in examples, CoAP message payloads and HTTP message contents is shown in CBOR diagnostic notation as defined in {{Section 8 of RFC8949}}.
 The ellipsis ("...") in a CBOR diagnostic notation byte string denotes a further sequence of bytes that is not shown for brevity.
-This notation is defined in {{I-D.ietf-cbor-edn-literals}}.
 
 # Requirements Language {#reqlang}
 
@@ -381,63 +380,68 @@ See also {{discovery}} for more details on discovery of a Join Proxy by a Pledge
 ## Request URIs and Content-Formats {#resource-discovery}
 
 cBRSKI operates using CoAP over DTLS, with request URIs using the coaps scheme. The Pledge operates in CoAP client role.
-To keep the protocol messages small the EST-coaps and cBRSKI request URIs are shorter than the respective EST and BRSKI URIs.
+To keep the protocol messages small the EST-coaps and cBRSKI request URIs are shorter than the respective EST and BRSKI URIs
+that use HTTPS.
 
-During the cBRSKI onboarding on an IPv6 network these request URIs have the following form:
+During the cBRSKI onboarding on an IPv6 network these request URIs have one of the following forms:
 
 ~~~~
   coaps://[<link-local-ipv6>]:<port>/.well-known/brski/<short-name>
   coaps://[<link-local-ipv6>]:<port>/.well-known/est/<short-name>
 ~~~~
 
-where \<`link-local-ipv6`\> is the discovered link-local IPv6 address of a Join Proxy, and \<`port`\> is the discovered port of the Join Proxy that is
-used to offer the cBRSKI proxy functionality.
+where \<`link-local-ipv6`\> is the discovered link-local IPv6 address of a Join Proxy, and \<`port`\> is the discovered
+port of the Join Proxy that is used to proxy towards a cBRSKI Registrar.
 
-\<`short-name`\> is the short resource name for the cBRSKI and EST-coaps resources. For EST-coaps, {{Section 4.1 of RFC9148}} defines the CoAP \<`short-name`\> resource names.
+\<`short-name`\> is the short resource name for the cBRSKI and EST-coaps resources.
+For EST-coaps, {{Section 4.1 of RFC9148}} defines the CoAP \<`short-name`\> resource names.
 For cBRSKI, this document defines the short resource names based on the {{RFC8995}} long HTTP resource names.
 See {{brski-est-short-uri-table}} for a summary of these resource names.
 
-{{discovery-considerations}} details how the Pledge discovers a Join Proxy link-local address and port in different deployment scenarios.
+{{discovery-considerations}} details how the Pledge discovers a Join Proxy's link-local address and port in different
+deployment scenarios.
 
-The request URI formats defined here enable the Pledge to perform onboarding/enrollment without requiring discovery of the available onboarding options, voucher formats,
-BRSKI/EST resources, enrollment protocols, and so on. This is helpful for the majority of constrained Pledges that would support only a single set of these options. However, for Pledges that do support multiple options,
-{{I-D.ietf-anima-brski-discovery}} will define discovery methods so that a Pledge can select the optimal set of options for the current onboarding operation.
+The request URI formats defined above enable the Pledge to perform onboarding/enrollment without requiring discovery of
+the available onboarding options, voucher formats, BRSKI/EST resources, enrollment protocols, and so on.
+This is helpful for the majority of constrained Pledges that would support only a single set of these options.
+However, for Pledges that do support multiple options, {{I-D.ietf-anima-brski-discovery}} defines discovery methods so
+that a Pledge can select the optimal BRSKI variant for the current onboarding operation.
 
-A Pledge uses only these well-known URI paths. This document does not define discovery by a Pledge of other URI paths or resources on the Registrar.
-In particular, a Pledge does not use the discovery of other EST-coaps root resources described in {{Section 4.1 of RFC9148}}.
+A Pledge uses only these well-known URI paths.
+This document does not define discovery, by a Pledge, of other URI paths or resources on the Registrar.
+In particular, a cBRSKI Pledge does not use the discovery of other EST-coaps root resources described
+in {{Section 4.1 of RFC9148}}.
 
-Because a Pledge only has indirect access to the Registrar via a single port on the Join Proxy, the Registrar MUST host all cBRSKI/EST-coaps resources on the same (UDP) server IP address and port.
+Because a Pledge only has indirect access to the Registrar via a single port on the Join Proxy, the Registrar MUST host
+all cBRSKI/EST-coaps resources on the same (UDP) server IP address and port.
 This is the address and port where a Join Proxy would relay DTLS records from the Pledge to.
 
-Although the request URI templates include IP address, scheme and port, in practice the CoAP request message sent over the secure DTLS connection only encodes the URI path explicitly.
-For example, a Pledge sends the initial CoAP voucher request as follows:
+Note that only content-format 836 (`application/voucher+cose`) is defined in this document for the payload sent to the
+voucher request resource (`/rv`).
+Content-format 836 MUST be supported by the Registrar for the `/rv` resource.
 
-~~~~
-  REQ: POST /.well-known/brski/rv
-    Content-Format: 836 (application/voucher+cose)
-    Payload       : (COSE-signed Pledge Voucher Request, PVR)
-~~~~
-
-Note that only content-format 836 (`application/voucher+cose`) is defined in this document for the payload sent to the voucher request resource (`/rv`).
-Content-format 836 MUST be supported by the Registrar for the `/rv` resource and it MAY support additional formats.
-The Pledge MAY also indicate in the request the desired format of the (voucher) response, using the Accept Option. An example of using this option in the request is as follows:
-
-~~~~
-  REQ: POST /.well-known/brski/rv
-    Content-Format: 836 (application/voucher+cose)
-    Accept        : 836 (application/voucher+cose)
-    Payload       : (COSE-signed Pledge Voucher Request, PVR)
-~~~~
-
+A Pledge MAY indicate the desired format of the voucher response, using the Accept Option in its request.
 If the Accept Option is omitted in the request, the response format follows from the request payload format (which is 836).
 
-Note that this specification allows for `application/voucher+cose` format requests and vouchers to be transported over HTTPS,
-as well as for `application/voucher-cms+json` and other formats yet to be defined over CoAP.
-The burden for this flexibility is placed upon the Registrar.
-A Pledge on constrained hardware is expected to support a single format only.
+As an example, a Pledge sends its initial CoAP voucher request as follows.
+The payload is a binary, signed Pledge Voucher Request (PVR) COSE object shown here
+in CBOR diagnostic notation with elided bytes (see {{VR-COSE}}).
+The Pledge sends the URI path in abbreviated form, using the Uri-Path-Abbrev Option ({{uri-path-abbrev}}).
+The first line of the request shows the equivalent URI path for readability; this path is not sent as Uri-Path Options.
+The same applies to the other examples in this document of requests that a Pledge sends.
 
-The Pledge and MASA need to support one or more formats (at least format 836) for the voucher and for the voucher request.
-The MASA needs to support all formats that the Pledge supports.
+~~~ coap
+POST /.well-known/brski/rv
+Content-Format: 836 (application/voucher+cose)
+Uri-Path-Abbrev: 402
+Accept: 836 (application/voucher+cose)
+
+18([h'A10126', {}, h'A119 ... 3839', h'4567 ... 1234'])
+~~~
+
+Note that this specification requires that voucher requests and vouchers are transported in the
+`application/voucher+cose` format over both CoAPS and HTTPS.
+Future extensions may additionally enable `application/voucher-cms+json` or other formats that are yet to be defined.
 
 ### Status Telemetry Returns {#telemetry}
 
@@ -477,7 +481,7 @@ It includes both the short-name cBRSKI resources and the EST-coaps resources.
 | `/serverkeygen`   | `/skc`    | est    | MAY
 {: #brski-est-short-uri-table title='BRSKI/EST resource name mapping to cBRSKI/EST-coaps short resource name'}
 
-### CoAP Uri-Path Abbreviation
+### CoAP Uri-Path Abbreviation {#uri-path-abbrev}
 
 To minimize the size of CoAP request packets on constrained networks, the CoAP Uri-Path-Abbrev Option
 defined in {{I-D.ietf-core-uri-path-abbrev}} MUST be supported by the Registrar.
@@ -546,7 +550,7 @@ As an example, for the two-level CA domain PKI of {{fig-twoca}} the multipart co
 Encoded as an `application/multipart-core` CBOR array this is (shown in CBOR diagnostic notation):
 
 ~~~~
-[ 287, h'3082' ... 'd713', 287, h'3082' ... 'a034' ]
+[ 287, h'3082 ... d713', 287, h'3082 ... a034' ]
 ~~~~
 
 The total number of CA certificates SHOULD be 1, 2 or 3 and not higher to prevent constrained Pledges from running out of memory for the trust anchor storage (Explicit TA database).
@@ -745,8 +749,8 @@ One of these can be used instead of the '`pinned-domain-cert`' attribute, for a 
 ### Example Pledge Voucher Request (PVR) Artifact {#example-pvr}
 
 Below, example voucher data from a constrained voucher request (PVR) from a Pledge to a Registrar is shown in CBOR diagnostic notation.
-Long CBOR byte strings have been shortened for readability, using the ellipsis ("...") to indicate elided bytes. This notation is
-defined in {{I-D.ietf-cbor-edn-literals}}. The enum value of the assertion attribute is
+Long CBOR byte strings have been shortened for readability, using the ellipsis ("...") to indicate elided bytes ({{Terminology}}).
+The enum value of the assertion attribute is
 2 for the '`proximity`' assertion as defined in {{Section 8.3 of RFC8366bis}}.
 
 INSERT_CBORDIAG_FROM_FILE examples/voucher-request-example1.txt END
@@ -828,8 +832,8 @@ An example of the supported COSE_Sign1 object structure containing a Pledge Vouc
    h'A10126',         / protected COSE header encoding: {1: -7}  /
                       /            which means { "alg": ES256 }  /
    {},                / unprotected COSE header parameters       /
-   h'A119' ... '3839', / PVR payload wrapped in CBOR byte string /
-   h'4567' ... '1234'  / PVR binary Sign1 signature              /
+   h'A119 ... 3839',   / PVR payload wrapped in CBOR byte string /
+   h'4567 ... 1234'    / PVR binary Sign1 signature              /
  ]
 )
 ~~~~
@@ -851,13 +855,13 @@ certificate of the domain CA that issued it, and the Pledge's IDevID certificate
                        /            which means { "alg": ES256 } /
    {                   / unprotected COSE header                 /
      32: [                               / x5bag                 /
-       h'308202' ... 'A8C6',             / Registrar certificate /
-       h'308202' ... '2C39',             / domain CA certificate /
-       h'308201' ... 'D046'              / Pledge IDevID cert    /
+       h'308202 ... A8C6',               / Registrar certificate /
+       h'308202 ... 2C39',               / domain CA certificate /
+       h'308201 ... D046'                / Pledge IDevID cert    /
      ]
    },
-   h'A178' ... '7FED', / RVR payload wrapped in CBOR byte string /
-   h'E1B7' ... '2925'  / RVR binary Sign1 signature              /
+   h'A178 ... 7FED',   / RVR payload wrapped in CBOR byte string /
+   h'E1B7 ... 2925'    / RVR binary Sign1 signature              /
  ]
 )
 ~~~~
@@ -919,8 +923,8 @@ The example below shows a PVR with '`kid`' present as an unprotected header para
    {
       4: h'59AB3E'     / COSE "kid" header parameter             /
    },
-   h'A119' ... '3839', / PVR payload wrapped in CBOR byte string /
-   h'5678' ... '7890'  / PVR binary Sign1 signature              /
+   h'A119 ... 3839',   / PVR payload wrapped in CBOR byte string /
+   h'5678 ... 7890'    / PVR binary Sign1 signature              /
  ]
 )
 ~~~~
@@ -986,10 +990,10 @@ COSE_Sign1 object, whose signature is stored as the last CBOR array element in t
    h'A10126',          / protected COSE header encoding: {1: -7}   /
                        /            which means { "alg": ES256 }   /
    {                   / unprotected COSE header parameters        /
-     32: [h'308202' ... '20AE', h'308201' ... '8CFF']      / x5bag /
+     32: [h'308202 ... 20AE', h'308201 ... 8CFF']          / x5bag /
    },
-   h'A119' ... '3839', / voucher payload wrapped in CBOR byte str  /
-   h'2A2C' ... '7FBF'  / voucher binary Sign1 signature by MASA    /
+   h'A119 ... 3839',   / voucher payload wrapped in CBOR byte str  /
+   h'2A2C ... 7FBF'    / voucher binary Sign1 signature by MASA    /
  ]
 )
 ~~~~
@@ -1071,6 +1075,8 @@ Using CoAP discovery, a Pledge can discover a Join Proxy by sending a link-local
 Zero, one, or multiple Join Proxies may respond.
 The handling of multiple responses and absence of responses cases follow the guidelines of {{Section 4 of RFC8995}}.
 The discovery message is a CoAP GET request on the URI path `/.well-known/core` using a URI query "`brski-jp=*`".
+The Pledge can send this URI path in abbreviated form, using the Uri-Path-Abbrev Option ({{uri-path-abbrev}}) with value 0,
+as the examples below show. This relies on Join Proxies supporting this option.
 This target attribute ('`brski-jp`') is defined for the specific purpose of discovering/advertising the join-port
 in {{Section 8.2 of I-D.ietf-anima-constrained-join-proxy}}.
 
@@ -1086,45 +1092,50 @@ Below, an example shows the Pledge's CoAP request and the Join Proxy's CoAP resp
 The Join Proxy responds from its link-local source address, which is not included in the discovery response payload.
 In this example, the Join Proxy has allocated the dedicated UDP port 8485 for DTLS connections. Traffic on that port from Pledges is used for cBRSKI:
 
-~~~~
-  REQ: GET coap://[ff02::fd]/.well-known/core?brski-jp=*
+~~~ coap
+GET coap://[ff02::fd]/.well-known/core?brski-jp=*
+Uri-Path-Abbrev: 0
 
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      <>;brski-jp=8485
-~~~~
+2.05 Content
+Content-Format: 40 (application/link-format)
+
+<>;brski-jp=8485
+~~~
 
 In the following example, two Join Proxies respond to the multicast query. The Join Proxies each use a slightly different CoRE Link Format
 target attribute value encoding. While the first encoding is more compact, both encodings are allowed per {{RFC6690}}. The Pledge may now select one of the
 two Join Proxies for initiating its DTLS connection.
 
-~~~~
-  REQ: GET coap://[ff02::fd]/.well-known/core?brski-jp=*
+~~~ coap
+GET coap://[ff02::fd]/.well-known/core?brski-jp=*
+Uri-Path-Abbrev: 0
 
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      <>;brski-jp=8485
+Response from the first Join Proxy:
+2.05 Content
+Content-Format: 40 (application/link-format)
 
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      <>;brski-jp="63245"
-~~~~
+<>;brski-jp=8485
+
+Response from the second Join Proxy:
+2.05 Content
+Content-Format: 40 (application/link-format)
+
+<>;brski-jp="63245"
+~~~
 
 In the final example, a single Join Proxy host responds with two distinct cBRSKI endpoints.
 The Pledge may now select one of the two CoAP endpoints for initiating its DTLS connection.
 
-~~~~
-  REQ: GET coap://[ff02::fd]/.well-known/core?brski-jp=*
+~~~ coap
+GET coap://[ff02::fd]/.well-known/core?brski-jp=*
+Uri-Path-Abbrev: 0
 
-  RES: 2.05 Content
-    Content-Format: 40 (application/link-format)
-    Payload:
-      <>;brski-jp=61616,
-      <>;brski-jp=61617;var=",cmp"
-~~~~
+2.05 Content
+Content-Format: 40 (application/link-format)
+
+<>;brski-jp=61616,
+<>;brski-jp=61617;var=",cmp"
+~~~
 
 The first endpoint on port 61616 supports only the default cBRSKI protocol variation as defined by this document.
 The second endpoint, on port 61617, supports the same default variation as well as the variation "cmp",
@@ -1525,19 +1536,27 @@ INSERT_SH_FROM_FILE examples/script-cose-examples/create-cert-MASA.sh END
 This appendix extends the EST-coaps message examples from Appendix A of {{RFC9148}} with cBRSKI messages.
 The CoAP headers are only fully worked out for the first example, enrollstatus.
 
-In these examples the Pledge encodes the request URI path using the Uri-Path-Abbrev Option {{I-D.ietf-core-uri-path-abbrev}}.
+In these examples the Pledge encodes the request URI path using the Uri-Path-Abbrev Option ({{uri-path-abbrev}}).
 The first line of each request shows the equivalent URI path for readability; this path is not sent as Uri-Path Options.
 
 ## enrollstatus {#es}
 
-A coaps enrollstatus message from Pledge to Registrar can be as follows:
+A coaps enrollstatus message from Pledge to Registrar can be as follows, for the case of enrollment success.
+The payload is shown in CBOR diagnostic notation, followed by its binary CBOR encoding in hexadecimal (18 bytes):
 
-~~~~
-  REQ: POST /.well-known/brski/es
-    Content-Format: 60 (application/cbor)
-    Uri-Path-Abbrev: 401
-    Payload: <binary CBOR encoding of an enrollstatus map>
-~~~~
+~~~ coap
+POST /.well-known/brski/es
+Content-Format: 60 (application/cbor)
+Uri-Path-Abbrev: 401
+
+{
+  "version": 1,
+  "status": true
+}
+
+Payload (hex):
+h'A26776657273696F6E0166737461747573F5'
+~~~
 
 The corresponding CoAP header fields for this request are shown below.
 The option number 13 of the Uri-Path-Abbrev Option is the provisional number used in {{I-D.ietf-core-uri-path-abbrev}}.
@@ -1564,35 +1583,30 @@ The option number 13 of the Uri-Path-Abbrev Option is the provisional number use
 
 The Uri-Host and Uri-Port Options are omitted because they coincide with the transport protocol (UDP) destination address and port respectively.
 
-The above binary CBOR enrollstatus payload looks as follows in CBOR diagnostic notation, for the case of enrollment success:
+Alternatively, the request could look as follows in case of enrollment failure, using the '`reason`' map item value to describe the failure.
+The payload is 69 bytes in this case:
 
-~~~ cbor-diag
-  {
-    "version": 1,
-    "status": true
-   }
+~~~ coap
+POST /.well-known/brski/es
+Content-Format: 60 (application/cbor)
+Uri-Path-Abbrev: 401
+
+{
+  "version": 1,
+  "status": false,
+  "reason": "<Informative human readable error message>"
+}
+
+Payload (hex):
+h'A36776657273696F6E0166737461747573F466726561736F6E782A3C
+  496E666F726D61746976652068756D616E207265616461626C652065
+  72726F72206D6573736167653E'
 ~~~
 
-Alternatively the payload could look as follows in case of enrollment failure, using the '`reason`' map item value to describe the failure:
+To indicate successful reception of the enrollment status telemetry report, a response from the Registrar may then be:
 
-~~~
-  Payload = A36776657273696F6E0166737461747573F466726561736F6E782A3C
-            496E666F726D61746976652068756D616E207265616461626C652065
-            72726F72206D6573736167653E    (69 bytes binary)
-~~~
-
-~~~ cbor-diag
-  {
-    "version": 1,
-    "status": false,
-    "reason": "<Informative human readable error message>"
-  }
-~~~
-
-To indicate successful reception of the enrollmentstatus telemetry report, a response from the Registrar may then be:
-
-~~~
-  2.04 Changed
+~~~ coap
+2.04 Changed
 ~~~
 
 Which in case of a piggybacked response has the following CoAP header fields:
@@ -1610,24 +1624,24 @@ Which in case of a piggybacked response has the following CoAP header fields:
 
 A coaps voucher_status message from Pledge to Registrar can be as follows:
 
-~~~~
-  REQ: POST /.well-known/brski/vs
-    Content-Format: 60 (application/cbor)
-    Uri-Path-Abbrev: 403
-    Payload:
+~~~ coap
+POST /.well-known/brski/vs
+Content-Format: 60 (application/cbor)
+Uri-Path-Abbrev: 403
+
+INSERT_TEXT_FROM_FILE examples/voucher-statusdiag.txt END
+
+Payload (hex):
 INSERT_TEXT_FROM_FILE examples/voucher-status.hex END
-~~~~
+~~~
 
-The request payload above is binary CBOR but represented here in hexadecimal for readability. Below is the equivalent CBOR diagnostic format.
-
-INSERT_CBORDIAG_FROM_FILE examples/voucher-statusdiag.txt END
+The request payload is shown in CBOR diagnostic notation, followed by its binary CBOR encoding in hexadecimal.
 
 A success response without payload will then be sent by the Registrar back to the Pledge to indicate reception of the telemetry report:
 
-~~~~
-  RES: 2.04 Changed
-~~~~
-
+~~~ coap
+2.04 Changed
+~~~
 
 # COSE-signed Voucher (Request) Examples {#cosesign}
 
@@ -1706,21 +1720,26 @@ INSERT_HEX_FROM_FILE examples/cose-examples/masa_ca.hex END
 ## COSE-signed Pledge Voucher Request (PVR) {#pvr-example}
 
 In this example, the voucher request (PVR) has been signed by the Pledge using the IDevID private key of {{pledgepriv}},
-and has been sent to the link-local constrained Join Proxy (JP) over CoAPS to JP's join port. The join port happens to
-use the default CoAPS UDP port 5684.
+and has been sent to the link-local constrained Join Proxy (JP) over CoAPS to JP's join port. The Join Proxy has the
+link-local address fe80::200:5eff:fe00:5301 in this example, and its join port happens to
+be the default CoAPS UDP port 5684.
+The payload of the request is the COSE-signed PVR, named `signed_pvr` in this example.
+In the request below, it is shown in CBOR diagnostic notation with elided bytes:
 
-~~~
-  REQ: POST coaps://[JP-link-local-address]/.well-known/brski/rv
-    Content-Format: 836 (application/voucher+cose)
-    Payload: <signed_pvr>
+~~~ coap
+POST coaps://[fe80::200:5eff:fe00:5301]/.well-known/brski/rv
+Content-Format: 836 (application/voucher+cose)
+Uri-Path-Abbrev: 402
+
+18([h'A10126', {}, h'A11909C5 ... 3839', h'8DDE2C94 ... ED7C'])
 ~~~
 
 When the Join Proxy receives the DTLS handshake messages from the Pledge, it will relay these messages to the Registrar.
-The payload signed_voucher_request is shown as hexadecimal dump (with lf added) below:
+The complete payload `signed_pvr` is shown below as a hexadecimal dump (with lf added):
 
 INSERT_HEX_FROM_FILE examples/cose-examples/pvr.hex END
 
-The representation of signed_pvr in CBOR diagnostic format (with lf added) is:
+The representation of `signed_pvr` in CBOR diagnostic format (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/pvr.txt END
 
@@ -1733,25 +1752,32 @@ The Pledge uses the '`proximity`' (key '1', SID 2502, enum value 2) assertion to
 
 ## COSE-signed Registrar Voucher Request (RVR)  {#rvr-example}
 
-In this example the Registrar's voucher request has been signed by the JRC (Registrar) using the private key from
-{{jrcpriv}}.  Contained within this voucher request is the voucher request PVR that was made by the Pledge to JRC.
-Note that the RVR uses the HTTPS protocol (not CoAP) and corresponding long URI path names as defined in {{RFC8995}}.
+In this example the Registrar's voucher request has been signed by the Registrar using the private key from
+{{jrcpriv}}.  Contained within this RVR is the PVR that was made by the Pledge to the Registrar.
+Note that the RVR uses the HTTPS protocol (not CoAP) and uses the corresponding long URI path names as defined in {{RFC8995}}.
 The Content-Type and Accept headers indicate the constrained voucher format that is defined in the present document.
-Because the Pledge used this format in the PVR, the JRC must also use this format in the RVR.
+Because the Pledge used this format in the PVR, the Registrar must also use this format in the RVR.
 
-~~~
-  REQ: POST /.well-known/brski/requestvoucher
-    Host: masa.stok.example.com
-    Content-Type: application/voucher+cose
-    Accept: application/voucher+cose
-    Body: <signed_rvr>
+The content of the request is the COSE-signed RVR, named `signed_rvr` in this example.
+In the request below, it is shown in CBOR diagnostic notation with elided bytes:
+
+~~~ http-message
+POST /.well-known/brski/requestvoucher HTTP/1.1
+Host: masa.stok.example.com
+Content-Type: application/voucher+cose
+Accept: application/voucher+cose
+
+18([h'A10126',
+    {32: [h'308202 ... A8C6', h'308202 ... 2C39',
+          h'308201 ... D046']},
+    h'A11909C5 ... 3839', h'AB4ABDE5 ... 3990'])
 ~~~
 
-The payload signed_rvr is shown as hexadecimal dump (with lf added):
+The complete content `signed_rvr` is shown below as a hexadecimal dump (with lf added):
 
 INSERT_HEX_FROM_FILE examples/cose-examples/rvr.hex END
 
-The representation of signed_rvr in CBOR diagnostic format (with lf added) is:
+The representation of `signed_rvr` in CBOR diagnostic format (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/rvr.txt END
 
@@ -1765,27 +1791,31 @@ The unprotected COSE header contains an '`x5bag`' attribute (key 32) with three 
 
 The first two form the signing certificate chain of the Registrar ({{registrar-identity}}).
 The third is the certificate that the Pledge used to identify itself in the DTLS handshake with the Registrar ({{sign-rvr}}).
-In this example the Pledge sent only its IDevID certificate in that handshake. The MASA CA certificate that issued it
-is a root CA certificate, which the MASA has, and it is not included.
+In this example the Pledge sent only its IDevID certificate in that handshake. The MASA CA certificate that issued the IDevID
+is a root CA certificate, which the MASA already has, and it is not included by the Pledge.
 The order of the certificates in an '`x5bag`' has no meaning ({{RFC9360}}).
 
 
 ## COSE-signed Voucher from MASA   {#voucher-example}
 
 The MASA creates the voucher and signs it using its private key (see {{masapriv}}).
-It returns the voucher to the Registrar:
+It returns the voucher to the Registrar. The content of the response is the COSE-signed voucher,
+named `signed_voucher_masa` in this example.
+In the response below, it is shown in CBOR diagnostic notation with elided bytes:
 
-~~~
-  RES: 200 OK
-    Content-Type: application/voucher+cose
-    Body: <signed_voucher_masa>
+~~~ http-message
+HTTP/1.1 200 OK
+Content-Type: application/voucher+cose
+
+18([h'A10126', {32: h'308201 ... 5CA2'},
+    h'A1190993 ... 3839', h'E3D17CBC ... 29BF'])
 ~~~
 
-The body signed_voucher_masa is shown as hexadecimal dump (with lf added):
+The complete content `signed_voucher_masa` is shown below as a hexadecimal dump (with lf added):
 
 INSERT_HEX_FROM_FILE examples/cose-examples/voucher-masa.hex END
 
-The representation of signed_voucher_masa in CBOR diagnostic format (with lf added) is:
+The representation of `signed_voucher_masa` in CBOR diagnostic format (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher-masa.txt END
 
@@ -1795,20 +1825,23 @@ as required by {{sign-voucher-masa}}. This is the certificate shown in {{cose-ex
 Before it forwards the voucher, the Registrar removes this unprotected header attribute ({{brski-extensions-registrar}}).
 This reduces the size of the voucher from 686 to 171 bytes.
 It does not affect the signature, because the signature does not cover the unprotected header.
-The Registrar then returns the voucher to the Pledge:
+The Registrar then returns the voucher to the Pledge. The payload of the response is the COSE-signed voucher,
+named `signed_voucher` in this example.
+In the response below, it is shown in CBOR diagnostic notation with elided bytes:
 
-~~~
-  RES: 2.04 Changed
-    Content-Format: 836 (application/voucher+cose)
-    Payload: <signed_voucher>
+~~~ coap
+2.04 Changed
+Content-Format: 836 (application/voucher+cose)
+
+18([h'A10126', {}, h'A1190993 ... 3839', h'E3D17CBC ... 29BF'])
 ~~~
 
 The Pledge can verify the signature using the MASA's public key that it stores.
-Below is the binary signed_voucher, encoded in hexadecimal (with lf added):
+The complete payload `signed_voucher` is shown below as a hexadecimal dump (with lf added):
 
 INSERT_HEX_FROM_FILE examples/cose-examples/voucher.hex END
 
-The representation of signed_voucher in CBOR diagnostic format (with lf added) is:
+The representation of `signed_voucher` in CBOR diagnostic format (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher.txt END
 
@@ -1863,6 +1896,8 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Clarify which value is hashed for the '`pinned-domain-pubk-sha256`' and '`proximity-registrar-pubk-sha256`' attributes.
     Regenerate the examples: new certificates, one consistent set of PVR, RVR and voucher, and a voucher that pins the hash of the Registrar's public key.
     Explain the contents of the '`x5bag`' in the RVR example.
+    Use one uniform notation for the CoAP and HTTP message examples; show payloads in CBOR diagnostic notation.
+    Write elided bytes inside the byte string literal, as in h'A119 ... 3839'; define this notation in the Terminology section.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
