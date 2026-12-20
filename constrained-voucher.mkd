@@ -841,15 +841,20 @@ field restricts the key usage for verification of this COSE object to a particul
 
 A Registrar MUST include a COSE '`x5bag`' structure in the RVR as explained in {{registrar-identity}}.
 Below, an example Registrar Voucher Request (RVR) is shown that includes the '`x5bag`' unprotected
-header parameter (32). The bag contains two certificates in this case.
+header parameter (32). The bag contains three certificates in this case: the Registrar's End-Entity certificate, the
+certificate of the domain CA that issued it, and the Pledge's IDevID certificate.
 
 ~~~~ cbor-diag
 18(                    / tag for COSE_Sign1                      /
  [
    h'A10126',          / protected COSE header encoding: {1: -7} /
                        /            which means { "alg": ES256 } /
-   {                   / unprotected COSE header/
-     32: [h'308202' ... '20AE', h'308201' ... '8CFF']    / x5bag /
+   {                   / unprotected COSE header                 /
+     32: [                               / x5bag                 /
+       h'308202' ... 'A8C6',             / Registrar certificate /
+       h'308202' ... '2C39',             / domain CA certificate /
+       h'308201' ... 'D046'              / Pledge IDevID cert    /
+     ]
    },
    h'A178' ... '7FED', / RVR payload wrapped in CBOR byte string /
    h'E1B7' ... '2925'  / RVR binary Sign1 signature              /
