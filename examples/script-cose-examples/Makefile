@@ -5,7 +5,7 @@ all: certs certs_hex_txt artifacts
 
 certs: cert_masa_ca cert_masa cert_pledge cert_domain_ca cert_registrar
 
-artifacts: pvr rvr voucher pvr-nonsigned rvr-nonsigned voucher-nonsigned
+artifacts: pvr rvr voucher voucher-masa pvr-nonsigned rvr-nonsigned voucher-nonsigned
 
 certs_hex_txt: certs masa_ca masa pledge domain_ca registrar
 
@@ -32,7 +32,9 @@ masa_ca masa pledge domain_ca registrar: certs
 
 # take any kind of hex string and format it in lines, for inclusion in draft.
 # Also create CBOR diagnostic .txt version.
-pvr rvr voucher pvr-nonsigned rvr-nonsigned voucher-nonsigned: 
+# voucher is the Voucher as the Pledge receives it; voucher-masa is the same Voucher as the
+# MASA sent it to the Registrar, including the unprotected x5bag.
+pvr rvr voucher voucher-masa pvr-nonsigned rvr-nonsigned voucher-nonsigned: 
 	cat cose-hex/$@.hex | xxd -r -p | hexdump -ve '32/1 "%.2X" "\n"' > output/$@.hex
 	cat cose-hex/$@.hex | xxd -r -p | cbor2diag.rb | sed -E 's/(.{68})/\1\n/g' > output/$@.txt
 
