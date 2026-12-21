@@ -706,17 +706,27 @@ The BRSKI policy for pinning by the MASA as described in {{Section 5.5.2 of RFC8
 The present document adds the following cBRSKI-specific rules to the MASA pinning policy to reduce the network load
 on the constrained network side:
 
-1. for a voucher containing a nonce, it SHOULD pin the public key of the Registrar, or a hash of it, if the Pledge supports this ({{pinned-with-rpk}}). Otherwise, it SHOULD pin the most specific (lowest-level) CA certificate in the chain.
-2. for a nonceless voucher, it SHOULD pin the least-specific (highest-level) CA certificate in the chain that is allowed under the MASA's policy for this specific domain.
+1. for a voucher containing a nonce, it SHOULD pin the public key of the Registrar, or a hash of it,
+ if the Pledge supports this ({{pinned-with-rpk}}).
+ Otherwise, it SHOULD pin the Registrar's certificate.
+2. for a nonceless voucher, it SHOULD pin the least-specific (highest-level) CA certificate in the chain that is allowed
+ under the MASA's policy for this specific domain.
 
-The rationale for 1. is that in case of a voucher with nonce, the voucher is valid only in scope of the present DTLS connection between Pledge and Registrar anyway, so there is no
-benefit to pin a CA. Pinning the Registrar's public key, or its hash, results in the smallest voucher. Also, the constrained Pledge can then validate its DTLS connection without any additional signature verification.
-The Pledge does not need a pinned CA certificate to use as a domain trust anchor, because it obtains the domain trust anchors during the EST enrollment ({{brski-est-extensions-pledge}}).
+The exceptions for both these rules are where a MASA's policy determines otherwise.
 
-The rationale for 2. follows from the flexible BRSKI trust model for, and purpose of, nonceless vouchers (Sections 5.5.\* and 7.4.1 of {{RFC8995}}).
+The rationale for 1. is that in case of a voucher with nonce, the voucher is valid only in scope of the present DTLS
+connection between Pledge and Registrar anyway, so there is no benefit to pin a CA.
+Pinning the Registrar's public key, or its hash, results in the smallest voucher.
+Also, the constrained Pledge can then validate its DTLS connection without any additional signature verification operation.
+The Pledge does not need a pinned CA certificate to use as a domain trust anchor, because it obtains the domain trust
+anchors during the EST enrollment ({{brski-est-extensions-pledge}}).
 
-Referring to the example of {{fig-twoca}} of a domain with a two-level certification authority, in a nonced voucher the MASA pins the public key of the "Registrar", or a hash of it.
-If the Pledge does not support this, the MASA pins the most specific CA ("Sub-CA") certificate.
+The rationale for 2. follows from the flexible BRSKI trust model for, and purpose of, nonceless vouchers
+(Sections 5.5.\* and 7.4.1 of {{RFC8995}}).
+
+Referring to the example of {{fig-twoca}} of a domain with a two-level certification authority, in a nonced voucher the
+MASA pins the public key of the "Registrar", or a hash of it.
+If the Pledge does not support this, the MASA pins the "Registrar" certificate.
 
 In case of a nonceless voucher, depending on the trust level, the MASA pins the "Registrar" certificate (low trust in customer), or the "Sub-CA" certificate (in case of
 medium trust, implying that any Registrar of that sub-domain is acceptable), or even the "domain CA" certificate (in case of high trust in the customer, and possibly a pre-agreed need of the
@@ -724,20 +734,23 @@ customer to obtain flexible long-lived vouchers).
 
 ## Pinning of the Registrar's Public Key {#pinned-with-rpk}
 
-To reduce the size of the voucher, the MASA can pin the public key of the Registrar instead of a PKIX certificate.
+To reduce the size of the voucher, the MASA can pin the public key of the Registrar, or the SHA-256 hash of this key, instead of a PKIX certificate.
 As in {{RFC8366bis}}, this key is called the Raw Public Key (RPK) of the Registrar here.
-If an RPK is pinned, it MUST be the public key of the Registrar's End-Entity certificate (RPK2 in {{fig-pinning}}).
+An RPK that is pinned, either directly or by its hash, MUST be the public key of the Registrar's End-Entity certificate (RPK2 in {{fig-pinning}}).
 
 The '`pinned-domain-cert`' attribute present in a voucher can pin a domain certificate.
 That can be either the End-Entity certificate of the Registrar, or the certificate of a domain CA, as specified in {{masa-pinning-policy}}.
 However, if the Pledge is known by MASA to support RPK pinning and the MASA policy intends to pin the Registrar in the voucher (and not a CA), then MASA SHOULD pin the
-RPK of the Registrar in a '`pinned-domain-pubk`' or '`pinned-domain-pubk-sha256`' attribute, instead of pinning the Registrar's End-Entity certificate, to save space in the voucher.
+RPK of the Registrar, either directly in a '`pinned-domain-pubk`' attribute or by its hash in a '`pinned-domain-pubk-sha256`' attribute,
+instead of pinning the Registrar's End-Entity certificate, to save space in the voucher.
 The MASA selects between these two attributes based on what the Pledge supports. The '`pinned-domain-pubk-sha256`' attribute results in the smallest voucher.
 
 The value of '`pinned-domain-pubk`' is the DER-encoded SubjectPublicKeyInfo of the Registrar's public key, as defined in {{RFC8366bis}}.
 The value of '`pinned-domain-pubk-sha256`' is the SHA-256 hash of that DER-encoded SubjectPublicKeyInfo, i.e. the hash of the value that '`pinned-domain-pubk`' would carry.
 
-A Pledge that receives a voucher with a pinned RPK MUST verify that it matches the public key of the End-Entity certificate that the Registrar presented in the current DTLS handshake.
+A Pledge that receives a voucher with a '`pinned-domain-pubk`' attribute MUST verify that its value matches the public key (the DER-encoded SubjectPublicKeyInfo)
+of the End-Entity certificate that the Registrar presented in the current DTLS handshake.
+A Pledge that receives a voucher with a '`pinned-domain-pubk-sha256`' attribute MUST verify that its value matches the SHA-256 hash that the Pledge computes over that same public key.
 A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RFC8995}}).
 
 ~~~~ aasvg
