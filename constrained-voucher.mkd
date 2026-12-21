@@ -383,11 +383,13 @@ The above advice for the Registrar to ignore the SNI applies to {{RFC8995}} as w
 {{I-D.ietf-anima-constrained-join-proxy}} specifies the details for a stateful or stateless constrained Join Proxy which is equivalent to the BRSKI Proxy defined in {{RFC8995, Section 4}}.
 See also {{discovery}} for more details on discovery of a Join Proxy by a Pledge, and discovery of a Registrar by a Join Proxy.
 
-## Request URIs and Content-Formats {#resource-discovery}
+## Request URIs, Resources and Content-Formats {#resource-discovery}
 
 cBRSKI operates using CoAP over DTLS, with request URIs using the coaps scheme. The Pledge operates in CoAP client role.
-To keep the protocol messages small the EST-coaps and cBRSKI request URIs are shorter than the respective EST and BRSKI URIs
-that use HTTPS.
+To keep CoAP request messages small, a Pledge typically sends the URI path in a CoAP request in abbreviated form,
+using the Uri-Path-Abbrev Option ({{uri-path-abbrev}}).
+To cover also cases where Uri-Path-Abbrev is not used, all the EST-coaps and cBRSKI request URIs are defined as
+shorter than the respective EST and BRSKI URIs by using a 'short-name' equivalent.
 
 During the cBRSKI onboarding on an IPv6 network these request URIs have one of the following forms:
 
@@ -410,13 +412,13 @@ deployment scenarios.
 The request URI formats defined above enable the Pledge to perform onboarding/enrollment without requiring discovery of
 the available onboarding options, voucher formats, BRSKI/EST resources, enrollment protocols, and so on.
 This is helpful for the majority of constrained Pledges that support only a single set of these options.
-However, for Pledges that do support multiple onboarding options, {{I-D.ietf-anima-brski-discovery}} defines discovery methods so
-that a Pledge can select the optimal BRSKI variant for the current onboarding operation.
 
-A Pledge uses only these well-known URI paths.
 This document does not define discovery, by a Pledge, of other URI paths or resources on the Registrar.
 In particular, a cBRSKI Pledge does not use the discovery of EST-coaps resources described
-in {{Section 4.1 of RFC9148}} to minimize data use and message round-trips.
+in {{Section 4.1 of RFC9148}}.
+This simplifies implementations and minimizes both data use and message round-trips.
+However, for Pledges that do support multiple onboarding options, {{I-D.ietf-anima-brski-discovery}} defines discovery methods
+for a Pledge to discover its preferred supported BRSKI variant for the current onboarding operation.
 
 Because a Pledge only has indirect access to the Registrar via a single port on the Join Proxy, the Registrar MUST host
 all cBRSKI/EST-coaps resources on the same (UDP) server IP address and port.
@@ -427,7 +429,8 @@ voucher request resource (`/rv`).
 Content-format 836 MUST be supported by the Registrar for the `/rv` resource.
 
 A Pledge MAY indicate the desired format of the voucher response, using the Accept Option in its request.
-If the Accept Option is omitted in the request, the response format follows from the request payload format (which is 836).
+If the Accept Option is omitted in the request, the Registrar MUST return the voucher in the same format as the
+request payload (which is 836) upon successful processing of the request.
 
 As an example, a Pledge sends its initial CoAP voucher request as shown below.
 The payload is a binary, signed Pledge Voucher Request (PVR) COSE object shown here
@@ -470,7 +473,7 @@ specifically, the mandatory Simple (Re-)Enrollment (`/sen` and `/sren`) and Cert
 Support for CSR Attributes Request (`/att`) and server-side key generation (`/skg`, `/skc`) remains optional for the EST-coaps server.
 
 {{brski-est-short-uri-table}} summarizes the resources used in cBRSKI.
-It includes both the short-name cBRSKI resources and the EST-coaps resources.
+It includes both the short-name cBRSKI resources and the EST-coaps resources in the second column.
 
 <!-- Table order can be changed -->
 
@@ -489,9 +492,13 @@ It includes both the short-name cBRSKI resources and the EST-coaps resources.
 
 ### CoAP Uri-Path Abbreviation {#uri-path-abbrev}
 
-To minimize the size of CoAP request packets on constrained networks, the CoAP Uri-Path-Abbrev Option
+To minimize the size of CoAP request messages on constrained networks, the CoAP Uri-Path-Abbrev Option
 defined in {{I-D.ietf-core-uri-path-abbrev}} MUST be supported by the Registrar.
-A Pledge SHOULD use this option in its requests: it encodes a well-known URI path in a few bytes, instead of about 20 bytes.
+A Pledge SHOULD use this option in each request to encode a well-known URI path into a few bytes.
+Exceptions where this option is not used are a request to a resource for which
+no abbreviation is defined,
+or if processing of a previously sent request with Uri-Path-Abbrev failed with a 4.02 Bad Option response,
+or if a multicast CoAP request is retried after no responses were received.
 
 ## CoAP Responses {#brski-coap-responses}
 
@@ -538,9 +545,9 @@ The Pledge MUST send this report over the same DTLS connection, contrary to the 
 On a constrained network, it is better to do this over the same DTLS session to reduce the data volume.
 Any subsequent testing of a DTLS connection established using the LDevID can be done after reporting enrollment
 status in this way.
-The details of this testing are not in scope of this specification.
+The details of this LDevID testing are not in scope of this specification: they would typically be application-specific.
 
-A Registrar MUST accept the enrollment status telemetry over the DTLS connection on which the Pledge just enrolled.
+A Registrar MUST accept any enrollment status telemetry over the DTLS connection on which the Pledge just enrolled.
 
 The certificate or public key that is pinned in the voucher authenticates the Registrar for the current DTLS connection.
 A Pledge therefore does not need to revalidate the Registrar's certificate against the CA certificates received in step 1, which {{Section 9.1 of RFC9148}} recommends for EST-coaps clients in general.
@@ -563,7 +570,7 @@ The multipart collection MUST contain the individual CA certificates, each encod
 The order of CA certificates MUST be in the CA hierarchy order starting from the issuer of the client's certificate (the LDevID certificate, in cBRSKI) first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
 These further CA certificates may be Third-party TAs as defined in {{RFC7030}}. The highest-level domain CA may or may not be a root CA certificate.
 
-As an example, for the two-level CA domain PKI of {{fig-twoca}} the multipart container will contain two representations:
+As an example, for the two-level CA domain PKI of {{fig-twoca}} the multipart container typically contains two representations:
 
 ~~~~
 [ <domain sub-CA cert (1)> , <domain CA cert (0)> ]
@@ -575,8 +582,9 @@ Encoded as an `application/multipart-core` CBOR array this is (shown in CBOR dia
 [ 287, h'3082 ... d713', 287, h'3082 ... a034' ]
 ~~~~
 
-The total number of CA certificates SHOULD be 1, 2 or 3 and not higher to prevent constrained devices from running out of memory for the trust anchor storage (Explicit TA database).
-However if a domain operator can guarantee that any device enrolled in its network can support larger sets of CA certificates, the total number MAY be configured as higher than 3.
+The total number of CA certificates SHOULD be 1, 2 or 3 and not higher to prevent constrained devices from exhausting
+the capacity of their trust anchor storage (Explicit TA database).
+However, if a domain operator can guarantee that any device enrolled in its network can support larger sets of CA certificates, the total number MAY be configured as higher than 3.
 To facilitate a reliable transfer of large payloads over constrained networks, the server MUST support CoAP Block-wise transfer for the `/crts` response. The server MUST also support
 the Size2 Option {{RFC7959}} to provide the total resource length in bytes, when requested by a client.
 
