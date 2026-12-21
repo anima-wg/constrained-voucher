@@ -259,8 +259,8 @@ This document Updates {{RFC8995}} with the following requirements, which apply t
 
 * a Registrar includes the SNI when it connects to a MASA, and does DNS-ID checks on the MASA's certificate ({{sni-masa}}),
 
-* the certificate that the Registrar uses as a TLS client towards a MASA has the EKU id-kp-clientAuth, if it also
-  has the EKU id-kp-cmcRA ({{registrar-certificate-requirement-client}}).
+* the certificate that the Registrar uses as a TLS client towards a MASA must have the EKU id-kp-clientAuth, if it includes
+  the EKU extensions ({{registrar-certificate-requirement-client}}).
 
 This document Updates {{RFC9148}} because it defines the media type `application/multipart-core` as a format for the EST-coaps
 CA certificates (`/crts`) resource, and requires EST-coaps servers to support it ({{multipart-core}}).
@@ -660,10 +660,12 @@ The presence of the SNI extension is required by the MASA, in order for the MASA
 ## Registrar Client Certificate Requirements {#registrar-certificate-requirement-client}
 
 The Registrar SHOULD use a TLS Client Certificate to authenticate to the MASA per {{Section 5.4.1 of RFC8995}}.
-If the certificate that the Registrar uses is marked as a id-kp-cmcRA certificate, via Extended Key Usage, then it MUST also have the id-kp-clientAuth EKU attribute set.
+If the certificate that the Registrar uses contains an Extended Key Usage extension,
+then it MUST have the id-kp-clientAuth EKU attribute set.
 
-In summary, for typical Registrar use, where a single Registrar certificate is used for both client and server roles,
-the certificate MUST have an EKU set with at least all of id-kp-cmcRA, id-kp-serverAuth, and id-kp-clientAuth.
+Therefore, if a single Registrar certificate is used for both client and server roles,
+this certificate MUST have an EKU extension with at least all of id-kp-cmcRA, id-kp-serverAuth, and id-kp-clientAuth
+set.
 
 These requirements update (and clarify) {{RFC8995}}.
 
