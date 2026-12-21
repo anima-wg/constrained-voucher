@@ -1274,14 +1274,14 @@ This is first an ACK message with code 0.0 that acknowledges the reception of th
 It is followed by a CON message with a code 2.04 response in a separate CoAP message.
 See {{RFC7252}} for details.
 
-## Use of cBRSKI with HTTPS
+## Use of cBRSKI with HTTPS by a Pledge
 
 This document defines the use of the COSE-signed voucher format between Pledge and Registrar over CoAPS only.
 A Pledge could in principle use the same voucher format over HTTPS, in combination with all the BRSKI operations and
 HTTP resources defined in {{RFC8995}}.
 This can be attractive for a manufacturer that wants to use a single voucher implementation in device models that connect via
 different types of networks, using either CoAP or HTTP.
-Such use of HTTPS is out of scope of this document, but may be specified in future work.
+Such use of HTTPS by the Pledge is out of scope of this document, but may be specified in future work.
 
 
 # Security Considerations {#security}
