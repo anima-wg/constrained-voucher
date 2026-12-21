@@ -542,9 +542,13 @@ It returns to the discovery state ({{Section 2.1 of RFC8995}}), from which it ca
 
 After a successful enrollment, the Pledge reports this to the Registrar using the enrollment status telemetry (`/es`).
 (See also {{telemetry}}.)
-The Pledge SHOULD send this report over the same DTLS connection, contrary to the recommendation in
+The Pledge MUST send this report over the same DTLS connection, contrary to the recommendation in
 {{Section 5.9.4 of RFC8995}} to do this over a new TLS session authenticated with the new LDevID certificate.
 On a constrained network, it is better to do this over the same DTLS session to reduce the data volume.
+Any subsequent testing of a DTLS connection established using the LDevID can be done after reporting enrollment
+status in this way.
+The details of this testing are not in scope of this specification.
+
 A Registrar MUST accept the enrollment status telemetry over the DTLS connection on which the Pledge just enrolled.
 
 The certificate or public key that is pinned in the voucher authenticates the Registrar for the current DTLS connection.
