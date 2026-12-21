@@ -124,8 +124,8 @@ which provides a solution for secure zero-touch onboarding of resource-constrain
 of a domain owner. This protocol is designed for constrained networks, which may have limited data throughput or may
 experience frequent packet loss. cBRSKI is a variant of the BRSKI protocol, which uses an artifact signed by the
 device manufacturer called the "voucher" which enables a new device and the owner's network to mutually authenticate.
-While the BRSKI voucher data is encoded in JSON, cBRSKI uses a compact CBOR-encoded voucher.
-The BRSKI voucher data definition is extended with new data types that allow for smaller voucher sizes.
+While the BRSKI voucher is encoded in JSON and signed using CMS, cBRSKI uses a compact CBOR-encoded voucher that is
+signed using CBOR Object Signing and Encryption (COSE).
 The Enrollment over Secure Transport (EST) protocol, used in BRSKI, is replaced with EST-over-CoAPS;
 and HTTPS used in BRSKI is replaced with DTLS-secured CoAP (CoAPS).
 This document Updates RFC 8995 and RFC 9148.
@@ -758,8 +758,8 @@ The YANG ({{RFC7950}}) module and CBOR serialization for the constrained voucher
 That document also assigns SID values to YANG elements in accordance with {{RFC9254}} and {{RFC9595}}.
 The present section provides some examples of these artifacts and defines a new signature format for these, using COSE.
 
-Compared to the first voucher request definition done in {{RFC8995}}, the constrained voucher request adds the attributes
-'`proximity-registrar-pubk`' and '`proximity-registrar-pubk-sha256`'.
+Compared to the first voucher request definition done in {{RFC8995}}, {{RFC8366bis}} adds the attributes
+'`proximity-registrar-pubk`' and '`proximity-registrar-pubk-sha256`' to the voucher request.
 One of these is used instead of the '`proximity-registrar-cert`' attribute, for a smaller voucher request data size.
 The value of '`proximity-registrar-pubk`' is the DER-encoded SubjectPublicKeyInfo of the Registrar's End-Entity certificate, as received by the Pledge in the DTLS handshake.
 The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that DER-encoded SubjectPublicKeyInfo, i.e. of the value that '`proximity-registrar-pubk`' would carry.
@@ -767,7 +767,7 @@ The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that DER
 A Pledge uses one of '`proximity-registrar-pubk`', '`proximity-registrar-pubk-sha256`' or '`proximity-registrar-cert`' in its PVR.
 A Registrar MUST support a PVR that uses any one of these attributes.
 
-The constrained voucher adds the attributes '`pinned-domain-pubk`' and '`pinned-domain-pubk-sha256`' to pin an RPK.
+{{RFC8366bis}} also adds the attributes '`pinned-domain-pubk`' and '`pinned-domain-pubk-sha256`' to the voucher, to pin an RPK.
 One of these can be used instead of the '`pinned-domain-cert`' attribute, for a smaller voucher data size.
 
 ## Example Artifacts
