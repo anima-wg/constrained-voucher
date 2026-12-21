@@ -1498,20 +1498,6 @@ This section registers the "+cose" suffix in the "Structured Syntax Suffixes" IA
 # Software and Library Support for cBRSKI
 This appendix lists software and security libraries that may be useful for implementing cBRSKI functionality.
 
-## Open Source cBRSKI Implementations
-
-There are a few ongoing open source projects to support cBRSKI development and testing. These include:
-
-* OpenThread Registrar (OT Registrar) - a cBRSKI Registrar, test MASA server, and test Pledge written in Java.
-  [Link](https://github.com/EskoDijk/ot-registrar)
-* OpenThread CCM (pre-alpha) - a cBRSKI Pledge and Join Proxy for OpenThread-based IoT nodes, written in C/C++. OpenThread nodes implement the {{Thread}} protocol.
-  This implementation is currently based on DTLS 1.2; an upgrade to DTLS 1.3 is planned.
-  [Link](https://github.com/EskoDijk/openthread/pull/7)
-* OpenThread Network Simulator v2 (OTNS2) - a CLI + GUI simulator for OpenThread IoT nodes in 6LoWPAN {{RFC6282}} mesh networks, able to accurately simulate cBRSKI Pledges onboarding (pre-alpha functionality) to a Thread mesh network via an OT Registrar.
-  [Link](https://github.com/EskoDijk/ot-ns/pull/165)
-* Fountain - a BRSKI/6TiSCH Registrar with support for COSE-signed vouchers, written in Ruby.
-  [Link](https://github.com/AnimaGUS-minerva/fountain)
-
 ## Security Library Support {#libsup}
 For the implementation of BRSKI/cBRSKI, the use of a software library to manipulate PKIX certificates, establish secure (D)TLS connections, and use crypto algorithms is often beneficial. C-based examples are OpenSSL (which supports DTLS 1.3 from version 4.1), wolfSSL (which also supports DTLS 1.3) and mbedtls. Others more targeted to specific platforms or languages exist. It is important to realize that the library interfaces differ significantly between libraries.
 
@@ -1543,6 +1529,21 @@ INSERT_SH_FROM_FILE examples/script-cose-examples/create-cert-Pledge.sh END
 INSERT_CODE_FROM_FILE examples/script-cose-examples/x509v3.ext END
 INSERT_SH_FROM_FILE examples/script-cose-examples/create-cert-Registrar.sh END
 INSERT_SH_FROM_FILE examples/script-cose-examples/create-cert-MASA.sh END
+
+## Open Source cBRSKI Implementations
+{:removeinrfc}
+
+There are a few ongoing open source projects to support cBRSKI development and testing. These include:
+
+* OpenThread Registrar (OT Registrar) - a cBRSKI Registrar, test MASA server, and test Pledge written in Java.
+  [Link](https://github.com/EskoDijk/ot-registrar)
+* OpenThread CCM (pre-alpha) - a cBRSKI Pledge and Join Proxy for OpenThread-based IoT nodes, written in C/C++. OpenThread nodes implement the {{Thread}} protocol.
+  This implementation is currently based on DTLS 1.2; an upgrade to DTLS 1.3 is planned.
+  [Link](https://github.com/EskoDijk/openthread/pull/7)
+* OpenThread Network Simulator v2 (OTNS2) - a CLI + GUI simulator for OpenThread IoT nodes in 6LoWPAN {{RFC6282}} mesh networks, able to accurately simulate cBRSKI Pledges onboarding (pre-alpha functionality) to a Thread mesh network via an OT Registrar.
+  [Link](https://github.com/EskoDijk/ot-ns/pull/165)
+* Fountain - a BRSKI/6TiSCH Registrar with support for COSE-signed vouchers, written in Ruby.
+  [Link](https://github.com/AnimaGUS-minerva/fountain)
 
 
 # cBRSKI Message Examples
