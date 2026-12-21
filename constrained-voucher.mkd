@@ -781,7 +781,6 @@ One of these can be used instead of the '`pinned-domain-cert`' attribute, for a 
 ### Example Pledge Voucher Request (PVR) Artifact {#example-pvr}
 
 Below, example voucher data from a constrained voucher request (PVR) from a Pledge to a Registrar is shown in CBOR diagnostic notation.
-Long CBOR byte strings have been shortened for readability, using the ellipsis ("...") to indicate elided bytes ({{Terminology}}).
 The enum value of the assertion attribute is
 2 for the '`proximity`' assertion as defined in {{Section 8.4 of RFC8366bis}}.
 
@@ -795,7 +794,6 @@ internal real-time clock and has no knowledge of the current time at the moment 
 
 Next, example voucher data from a constrained voucher request (RVR) from a Registrar to a MASA is shown in CBOR diagnostic notation.
 The Registrar has created this request triggered by the reception of the Pledge voucher request (PVR) of the previous example.
-Again, long CBOR byte strings have been shortened for readability.
 
 INSERT_CBORDIAG_FROM_FILE examples/voucher-request-example2.txt END
 
@@ -962,10 +960,12 @@ The example below shows a PVR with '`kid`' present as an unprotected header para
 ~~~~
 
 The Pledge SHOULD NOT use the '`x5bag`' or '`x5chain`' COSE header parameters in the PVR.
-A Registrar that processes a PVR with such a structure MUST ignore
-it, and MUST use only the TLS Client Certificate extension for
+A Registrar that processes a PVR with such a structure MUST ignore its contents,
+and MUST use only the TLS Client Certificate extension for
 authentication of the Pledge.
 
+Even though '`x5bag`' and '`x5chain`' are ignored by the Registrar, their contents are being sent to the MASA as
+part of the PVR embedded in the RVR.
 A situation where the Pledge MAY use the '`x5bag`' or '`x5chain`' structure is for communication
 of certificate chains to the MASA.  This would arise in some vendor-
 specific situations involving outsourcing of MASA functionality, or
@@ -985,7 +985,7 @@ normally a Pledge already stores the required public key for validation of the s
 The exception case is if the MASA knows that the Pledge doesn't pre-store the MASA's public key used for signing, and thus the MASA needs to provide
 a certificate or certificate chain that will enable linking the signing identity to a pre-stored Trust Anchor (CA) in the Pledge.
 This approach is not recommended, because including certificates in the protected '`x5bag`' or '`x5chain`' COSE header parameters will
-significantly increase the size of the voucher which impacts cBRSKI operation on constrained networks.
+significantly increase the size of the voucher, impacting cBRSKI operation on constrained networks.
 
 For example, if the MASA signing key is based upon a PKI (see {{Section 2.4 of I-D.ietf-anima-masa-considerations}}), and the Pledge
 only pre-stores a manufacturer (root) CA identity in its Trust Store which is not the identity that signs the voucher,
