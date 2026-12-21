@@ -691,7 +691,7 @@ The arrows in the figure indicate the issuing of a certificate, i.e. the owner o
 ~~~~ aasvg
 {::include two-ca-chain.txt}
 ~~~~
-{: #fig-twoca title='Two-Level CA PKI' align='center'}
+{: #fig-twoca title='Two-Level CA PKI' artwork-align='center'}
 
 When the Registrar is using a COSE-signed RVR, the COSE_Sign1 object contains a protected and an unprotected header.
 The Registrar MUST place all the certificates needed by MASA to validate the signature chain for its RVR in an
@@ -743,7 +743,7 @@ A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RF
 ~~~~ aasvg
 {::include pinning-options.txt}
 ~~~~
-{: #fig-pinning title='Raw Public Key (RPK) pinning examples' align='center'}
+{: #fig-pinning title='Raw Public Key (RPK) pinning examples' artwork-align='center'}
 
 # Artifacts {#artifacts}
 
