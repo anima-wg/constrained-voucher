@@ -258,6 +258,8 @@ This document Updates {{RFC8995}} because it adds normative requirements on:
 
 * the EST operations that a Pledge performs for its enrollment: the CA certificates request is required, and the CSR attributes request is not ({{brski-est-extensions-pledge}}),
 
+* the DTLS connection over which a Pledge reports a successful enrollment, which is the existing one ({{brski-est-extensions-pledge}}),
+
 * what Extended Key Usage attributes are required for each certificate ({{registrar-certificate-requirement-server}}, {{registrar-certificate-requirement-client}}),
 
 * extending BRSKI with CoAP support,
@@ -537,6 +539,13 @@ A delayed response as defined in {{Section 4.7 of RFC9148}} is not a failure.
 After a failure, the Pledge MUST attempt to report the error to the Registrar using the enrollment status telemetry (`/es`) over the same DTLS connection, as specified in {{Section 5.9.4 of RFC8995}}.
 The Pledge then MUST discard the CA certificates and any LDevID certificate that it received in the failed attempt.
 It returns to the discovery state ({{Section 2.1 of RFC8995}}), from which it can start a new onboarding attempt.
+
+After a successful enrollment, the Pledge reports this to the Registrar using the enrollment status telemetry (`/es`).
+(See also {{telemetry}}.)
+The Pledge SHOULD send this report over the same DTLS connection, contrary to the recommendation in
+{{Section 5.9.4 of RFC8995}} to do this over a new TLS session authenticated with the new LDevID certificate.
+On a constrained network, it is better to do this over the same DTLS session to reduce the data volume.
+A Registrar MUST accept the enrollment status telemetry over the DTLS connection on which the Pledge just enrolled.
 
 The certificate or public key that is pinned in the voucher authenticates the Registrar for the current DTLS connection.
 A Pledge therefore does not need to revalidate the Registrar's certificate against the CA certificates received in step 1, which {{Section 9.1 of RFC9148}} recommends for EST-coaps clients in general.
@@ -1918,6 +1927,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Use one uniform notation for the CoAP and HTTP message examples; show payloads in CBOR diagnostic notation.
     Write elided bytes inside the byte string literal, as in h'A119 ... 3839'; define this notation in the Terminology section.
     Specify which certificates the Pledge sends in the DTLS handshake: its IDevID and intermediate CA certificates, not the root CA certificate.
+    The Pledge reports a successful enrollment (`/es`) over the existing DTLS connection, without a new handshake.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
