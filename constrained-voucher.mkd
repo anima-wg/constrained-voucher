@@ -247,46 +247,33 @@ Based upon this, the MASA can select which attribute to use in the voucher for t
 
 # Updates to RFC 8995 and RFC 9148
 
-This section details the ways in which this document updates other RFCs.
+This document Updates {{RFC8995}} with the following requirements, which apply to BRSKI in general and not only to cBRSKI:
 
-This document Updates {{RFC8995}} because it adds normative requirements on:
+* the certificate that the Registrar uses as a (D)TLS server has the Extended Key Usage (EKU) id-kp-serverAuth
+  ({{registrar-certificate-requirement-server}}),
 
-* how pinning in vouchers is done ({{pinning}}),
+* a Pledge omits the TLS Server Name Indicator (SNI) when it connects to a Registrar, and a Registrar ignores any SNI that it
+  receives from a Pledge ({{sni}}),
 
-* the TLS version of the BRSKI-MASA connection, which is 1.3 or newer ({{sni-masa}}),
+* a Registrar and a MASA use TLS version 1.3 or newer for the BRSKI-MASA connection ({{sni-masa}}),
 
-* how a Pledge identifies the Registrar in its voucher request, which can be done with the Registrar's public key instead of its certificate ({{artifacts}}),
+* a Registrar includes the SNI when it connects to a MASA, and does DNS-ID checks on the MASA's certificate ({{sni-masa}}),
 
-* the use of TLS Server Name Indicator (SNI) ({{sni}}, {{sni-masa}}),
+* the certificate that the Registrar uses as a TLS client towards a MASA has the EKU id-kp-clientAuth, if it also
+  has the EKU id-kp-cmcRA ({{registrar-certificate-requirement-client}}).
 
-* which certificates a Pledge sends in its DTLS handshake with the Registrar ({{idevid-auth}}),
+This document Updates {{RFC9148}} because it defines the media type `application/multipart-core` as a format for the EST-coaps
+CA certificates (`/crts`) resource, and requires EST-coaps servers to support it ({{multipart-core}}).
+Any EST-coaps client could benefit from this format, not only those that implement cBRSKI.
 
-* the EST operations that a Pledge performs for its enrollment: the CA certificates request is required, and the CSR attributes request is not ({{brski-est-extensions-pledge}}),
-
-* the DTLS connection over which a Pledge reports a successful enrollment, which is the existing one ({{brski-est-extensions-pledge}}),
-
-* what Extended Key Usage attributes are required for each certificate ({{registrar-certificate-requirement-server}}, {{registrar-certificate-requirement-client}}),
-
-* extending BRSKI with CoAP support,
-
-* reducing the BRSKI/EST data traffic size ({{brski-est-extensions}}),
-
-* extending the BRSKI-EST/BRSKI-MASA protocols ({{brski-est}}, {{brski-masa}}, {{VR-COSE}}) to carry the new `application/voucher+cose` format.
-
-
-This document Updates {{RFC9148}} because it:
-
-* requires DTLS 1.3 and defines its mandatory cipher suites, while it does not require DTLS 1.2
-  ({{brski-est-dtls}}, {{dtls-ciphersuites}}),
-
-* defines how a Pledge uses EST-coaps for its initial enrollment, including that the revalidation of the server certificate of {{Section 9.1 of RFC9148}} is not needed ({{brski-est-extensions-pledge}}),
-
-* adds support for the media type `application/multipart-core` for the EST-coaps CA certificates (`/crts`) resource ({{multipart-core}}).
+All other requirements in this document apply to cBRSKI use only.
+While these requirements do extend BRSKI {{RFC8995}} and EST-coaps {{RFC9148}}, they do not change these protocols for
+use cases to which cBRSKI is not applicable.
 
 
 # BRSKI-EST Protocol {#brski-est}
 
-This section describes the extensions to both BRSKI {{RFC8995}} and EST-coaps {{RFC9148}} operations between Pledge and Registrar.
+This section describes the cBRSKI extensions to both BRSKI {{RFC8995}} and EST-coaps {{RFC9148}} operations between Pledge and Registrar.
 
 
 ## DTLS Connection {#brski-est-dtls}
@@ -307,9 +294,8 @@ A Registrar MUST support DTLS 1.3.
 
 ### DTLS Cipher Suites {#dtls-ciphersuites}
 
-The DTLS 1.3 requirements of {{Section 3 of RFC9148}} MUST be applied to a Registrar.
-That section does not define a mandatory cipher suite for DTLS 1.3, which this document does.
-The requirements of that section for DTLS 1.2 do not apply to cBRSKI.
+The DTLS 1.3 requirements of {{Section 3 of RFC9148}} are REQUIRED for a Registrar.
+Note that the DTLS 1.2 requirements of that RFC do not apply to cBRSKI.
 
 A Registrar MUST support the following cipher suites:
 
@@ -317,10 +303,10 @@ A Registrar MUST support the following cipher suites:
   in {{Section 9.1 of RFC9846}}
 * TLS_AES_128_CCM_SHA256, with the same digital signature and key exchange algorithms
 
-A Pledge MUST implement at least one of these cipher suites and MAY implement both.
+A Pledge MUST implement at least one of these cipher suites.
 
-A Pledge uses its IDevID private key both to sign the DTLS handshake (CertificateVerify) and to sign its PVR, so that it needs
-only one signature algorithm implementation.
+A Pledge uses its IDevID private key both to sign the DTLS handshake (CertificateVerify) and to sign its PVR,
+so that it needs only one signature algorithm implementation.
 To enable Pledges with different types of IDevID keys to authenticate, a Registrar MUST also support the digital signature
 algorithms ecdsa_secp384r1_sha384 and ed25519, and the elliptic curve groups secp384r1 and x25519 (see {{RFC9846}}).
 
@@ -561,15 +547,20 @@ A Pledge therefore does not need to revalidate the Registrar's certificate again
 
 
 ### Multipart Content-Format for CA certificates (`/crts`) Resource {#multipart-core}
-In EST-coaps {{RFC9148}} the PKCS#7 container format is used for CA certificates distribution. Because the PKCS#7 format is only used as a certificate container and no additional security is applied on the container, it
-becomes attractive to replace this format by something simpler, on a constrained Pledge: so that additional PKCS#7 code is avoided. Therefore, this document defines a container format using the {{RFC8710}}
-`application/multipart-core` media type (CoAP content-format 62). This is beneficial since a Pledge necessarily already supports CBOR parsing, so there is little code overhead to support this CBOR-based
+
+In EST-coaps {{RFC9148}} the PKCS#7 container format is used for CA certificates distribution.
+Because the PKCS#7 format is only used as a certificate container and no additional security is applied on the container, it
+becomes attractive to replace this format by something simpler, so that additional PKCS#7 code is avoided.
+Therefore, this document defines a container format using the {{RFC8710}} `application/multipart-core` media type
+(CoAP content-format 62).
+This is beneficial for cBRSKI since a Pledge necessarily already supports CBOR parsing, so there is little code overhead to support this CBOR-based
 container format.
 
 cBRSKI uses this format for the `/crts` resource: a Pledge requests it as specified in {{brski-est-extensions-pledge}}.
-A Registrar or EST-coaps server MUST support content-format 62 for the `/crts` resource.
+A cBRSKI-compliant Registrar and an EST-coaps server in general MUST support content-format 62 for the `/crts` resource.
+
 The multipart collection MUST contain the individual CA certificates, each encoded as an `application/pkix-cert` (287) representation. Future documents may define other certificate formats: the multipart collection can handle any future types.
-The order of CA certificates MUST be in the CA hierarchy order starting from the issuer of the client's LDevID first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
+The order of CA certificates MUST be in the CA hierarchy order starting from the issuer of the client's certificate (the LDevID certificate, in cBRSKI) first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
 These further CA certificates may be Third-party TAs as defined in {{RFC7030}}. The highest-level domain CA may or may not be a root CA certificate.
 
 As an example, for the two-level CA domain PKI of {{fig-twoca}} the multipart container will contain two representations:
@@ -584,8 +575,8 @@ Encoded as an `application/multipart-core` CBOR array this is (shown in CBOR dia
 [ 287, h'3082 ... d713', 287, h'3082 ... a034' ]
 ~~~~
 
-The total number of CA certificates SHOULD be 1, 2 or 3 and not higher to prevent constrained Pledges from running out of memory for the trust anchor storage (Explicit TA database).
-However if a domain operator can guarantee that any Pledges enrolled in its network can support larger sets of CA certificates, the total number MAY be configured as higher than 3.
+The total number of CA certificates SHOULD be 1, 2 or 3 and not higher to prevent constrained devices from running out of memory for the trust anchor storage (Explicit TA database).
+However if a domain operator can guarantee that any device enrolled in its network can support larger sets of CA certificates, the total number MAY be configured as higher than 3.
 To facilitate a reliable transfer of large payloads over constrained networks, the server MUST support CoAP Block-wise transfer for the `/crts` response. The server MUST also support
 the Size2 Option {{RFC7959}} to provide the total resource length in bytes, when requested by a client.
 
@@ -595,7 +586,7 @@ Since the array contains two elements per CA certificate, the number of CA certi
 1, 2 and 3 CA certificates, respectively.
 Furthermore, the length in bytes of the first CA certificate can be already determined by decoding the first bytes of the second element, because the CBOR encoding for binary string includes the length of this string.
 A client that requires an estimate of the total resource size (to be returned as part of the first Block2 response from the server) can use a Size2 Option with value 0 in its request.
-Knowing the overall progress of the data transfer may be helpful in certain cases, e.g. when a Pledge provides visual progress information on the onboarding progress.
+Knowing the overall progress of the data transfer may be helpful in certain cases, e.g. when a Pledge provides visual progress information of the onboarding progress.
 
 ## Registrar Extensions {#brski-extensions-registrar}
 
@@ -613,7 +604,7 @@ Content-format 287 (`application/pkix-cert`) MUST be supported by the Registrar 
 
 # BRSKI-MASA Protocol {#brski-masa}
 
-This section describes extensions to and clarifications of the BRSKI-MASA protocol between Registrar and MASA.
+This section describes the cBRSKI extensions to and clarifications of the BRSKI-MASA protocol between Registrar and MASA.
 
 ## Protocol and Formats {#brski-masa-protocol-format}
 
@@ -656,12 +647,12 @@ This conforms to the example in {{Section 3.3 of RFC8995}} of carrying the asser
 A TLS/HTTPS connection is established between the Registrar and MASA.
 
 {{Section 5.4 of RFC8995}} explains this process.
-This document changes the required TLS version: the Registrar and the MASA MUST use TLS version 1.3 {{RFC9846}} or newer for this connection.
-A MASA that supports the unconstrained voucher formats should be able to support constrained voucher formats equally well.
-
-There is no requirement that a single MASA be used for both constrained and unconstrained voucher requests:
+A MASA that supports unconstrained voucher formats would be able to support any constrained voucher formats also.
+However, there is no requirement that a single MASA be used to handle both constrained and unconstrained voucher requests:
 the choice of MASA is determined by the id-mod-MASAURLExtn2016 extension contained in the IDevID, so it can be
 determined by the manufacturer.
+
+This document changes the required TLS version: the Registrar and the MASA MUST use TLS version 1.3 {{RFC9846}} or newer for this connection.
 
 The Registrar MUST do DNS-ID checks ({{RFC9525}}) on the contents of the certificate provided by the MASA during the
 TLS handshake.
@@ -716,7 +707,8 @@ The MASA, having assembled and verified the certificate chain that signed the RV
 (For the case that only the Registrar's End-Entity certificate is included, only this certificate can be selected and this section does not apply.)
 The BRSKI policy for pinning by the MASA as described in {{Section 5.5.2 of RFC8995}} leaves much flexibility to the manufacturer.
 
-The present document adds the following rules to the MASA pinning policy to reduce the network load on the constrained network side:
+The present document adds the following cBRSKI-specific rules to the MASA pinning policy to reduce the network load
+on the constrained network side:
 
 1. for a voucher containing a nonce, it SHOULD pin the public key of the Registrar, or a hash of it, if the Pledge supports this ({{pinned-with-rpk}}). Otherwise, it SHOULD pin the most specific (lowest-level) CA certificate in the chain.
 2. for a nonceless voucher, it SHOULD pin the least-specific (highest-level) CA certificate in the chain that is allowed under the MASA's policy for this specific domain.
@@ -1922,6 +1914,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Specify which certificates the Pledge sends in the DTLS handshake: its IDevID and intermediate CA certificates, not the root CA certificate.
     The Pledge reports a successful enrollment (`/es`) over the existing DTLS connection, without a new handshake.
     Use of the COSE-signed voucher format with HTTPS between Pledge and Registrar is now out of scope.
+    List only the updates that apply to BRSKI in general in the section on updates to RFC 8995; other requirements are extensions for cBRSKI only.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
