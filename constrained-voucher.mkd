@@ -159,7 +159,7 @@ This COSE-signed CBOR-encoded voucher is transported using both secured CoAP {{R
 The CoAP connection (between Pledge and Registrar) is to be protected by DTLS (CoAPS).
 The HTTP connection (between Registrar and MASA) is to be protected using TLS (HTTPS).
 
-{{overview}} to {{discovery}} define the default cBRSKI protocol, by means of additions to and modifications of regular BRSKI.
+{{overview}} to {{discovery}} define the cBRSKI protocol, by means of additions to and modifications of regular BRSKI.
 {{discovery-considerations}} considers some variations of the protocol, specific to particular deployments or IoT networking technologies.
 Next in {{design-considerations}}, some considerations for the design and implementation of cBRSKI components are provided.
 
@@ -196,7 +196,7 @@ The ellipsis ("...") in a CBOR diagnostic notation byte string denotes a further
 
 {::boilerplate bcp14}
 
-# Overview of Protocol {#overview}
+# Overview of the Protocol {#overview}
 
 {{RFC8366bis}} defines a voucher that can assert proximity, authenticate the Registrar, and offer varying levels of anti-replay protection.
 The proximity proof provided by a voucher is an assertion that the Pledge and the Registrar are believed to be close together, from a network topology point of view.
@@ -212,31 +212,37 @@ After verification of the voucher, the Pledge enrolls into the Registrar's domai
 constrained devices. Once the Pledge has obtained its domain identity (LDevID) in this manner, it can use this identity to obtain network access credentials,
 which are used to join the local IP network. The method to obtain such credentials depends on the particular network technology used and is outside the scope of this document.
 
-The two main parts of the BRSKI protocol are named separately in this document: BRSKI-EST ({{brski-est}}) for the protocol between Pledge and Registrar, and BRSKI-MASA ({{brski-masa}}) for the
-protocol between the Registrar and the MASA.
+The two main parts of the cBRSKI protocol are treated separately in this document: BRSKI-EST ({{brski-est}}) for the
+protocol between Pledge and Registrar, and BRSKI-MASA ({{brski-masa}}) for the protocol between the Registrar and the MASA.
 
 Time-based vouchers are supported, but given that constrained devices are unlikely to have accurate time, their use will be uncommon.
-Most Pledges using constrained vouchers will be online during enrollment and will use live nonces to provide anti-replay protection rather than expiry times.
+Most Pledges using constrained vouchers will be online during enrollment and will use live nonces to provide anti-replay
+protection rather than rely on voucher expiry times.
 
-{{RFC8366bis}} defines the CBOR voucher data encoding for the constrained voucher and the constrained voucher request, which are used by cBRSKI.
+{{RFC8366bis}} defines the CBOR voucher data encoding for the constrained voucher and the constrained voucher request,
+which are used by cBRSKI.
 
-The constrained voucher request MUST be signed by the Pledge. COSE {{RFC9052}} is used for signing as defined in {{VR-COSE}}.
+The PVR MUST be signed by the Pledge. COSE {{RFC9052}} is used for signing as defined in {{VR-COSE}}.
 The Pledge signs using the private key of its IDevID.
 The constrained voucher MUST be signed by the MASA. Also in this case, COSE is used for signing.
 
-For the constrained voucher request (PVR) the default method for the Pledge to identify the Registrar is using the
-Registrar's public key, or a hash of it. This results in a smaller PVR than when the Registrar's full PKIX certificate is included, which is also supported ({{artifacts}}).
+In the PVR, the default method for the Pledge to identify the Registrar is using the
+Registrar's public key, or a hash of it.
+This results in a smaller PVR size than when the Registrar's full PKIX certificate is included, although this is also
+supported (see {{artifacts}}).
 
-For the constrained voucher with a nonce, the preferred method to indicate ("pin") a trusted domain identity is the Registrar's public key, or a hash of it, which results in a small voucher.
-Pinning the PKIX certificate of the Registrar or of a domain CA is also supported ({{pinning}}).
+For the constrained voucher with a nonce, the preferred method to indicate ("pin") a trusted domain identity is the Registrar's public key, or a hash of it, which results in the smallest voucher size.
+But pinning the PKIX certificate of the Registrar or of a domain CA is also supported (see {{pinning}}).
 
-For certificates, cBRSKI currently uses the X.509 format, like BRSKI. The protocol and data formats are defined such that future extension to other certificate formats is enabled. For example, CBOR-encoded and COSE-signed
-C509 certificates ({{I-D.ietf-cose-cbor-encoded-cert}}) may provide data size savings as well as code sharing benefits with CBOR/COSE libraries, when applied to cBRSKI.
+For certificates, cBRSKI currently uses the X.509 format, like BRSKI.
+The cBRSKI protocol and data formats are defined such that future extension to other certificate formats is enabled.
+For example, CBOR-encoded and COSE-signed C509 certificates ({{I-D.ietf-cose-cbor-encoded-cert}}) may provide data
+size savings as well as code-sharing benefits with CBOR/COSE libraries, when applied to cBRSKI.
 
 The BRSKI architecture mandates that the MASA be aware of the capabilities of the Pledge.
-This is not a drawback as a Pledge is constructed by a manufacturer which also arranges for the MASA to be aware of the inventory of devices.
+This is not a drawback, as a Pledge is constructed by a manufacturer which also arranges for the MASA to be aware of its inventory of devices.
 The MASA therefore knows which pinning attributes the Pledge supports.
-Based upon this, the MASA can select which attribute to use in the voucher for the pinning of the Registrar or domain identity.
+Based upon this, the MASA can select which attribute to use in the voucher for the pinning of the Registrar/domain identity.
 
 
 # Updates to RFC 8995 and RFC 9148
