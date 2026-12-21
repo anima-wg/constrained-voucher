@@ -617,16 +617,17 @@ This section describes the cBRSKI extensions to and clarifications of the BRSKI-
 ## Protocol and Formats {#brski-masa-protocol-format}
 
 {{Section 5.4 of RFC8995}} describes a connection between the Registrar and the MASA as being a normal TLS connection using HTTPS.
-This document does not change that.
+This document does not change that except for the TLS 1.3 requirement in {{sni-masa}}.
 
-The MASA only needs to support formats for which it has constructed Pledges that use that format.
+The MASA only needs to support artifact formats for which it has constructed Pledges that use that format.
 
 The Registrar MUST use the same format for the RVR as the Pledge used for its PVR.
 Specifically, the Registrar MUST use the media type `application/voucher+cose` for its voucher request to MASA,
 when the Pledge used content-format 836 in the payload of its request to the Registrar.
 
 The Registrar indicates the voucher format (by media type) it wants to receive from MASA using the HTTP Accept header.
-This format MUST be the same as the format of the PVR, so that the Pledge can parse the resulting voucher.
+This format MUST be the format requested by the PVR, either explicitly or implicitly,
+so that the Pledge can parse the resulting voucher.
 
 At the moment of writing the creation of CoAPS-based MASAs is deemed unrealistic and unnecessary.
 The use of CoAP for the BRSKI-MASA connection is out of scope but can be the subject of another document.
