@@ -641,7 +641,7 @@ This conforms to the example in {{Section 3.3 of RFC8995}} of carrying the asser
 A TLS/HTTPS connection is established between the Registrar and MASA.
 
 {{Section 5.4 of RFC8995}} explains this process.
-A MASA that supports unconstrained voucher formats would be able to support any constrained voucher formats also.
+A MASA that supports unconstrained voucher formats can be configured to support any constrained voucher formats also.
 However, there is no requirement that a single MASA be used to handle both constrained and unconstrained voucher requests:
 the choice of MASA is determined by the id-mod-MASAURLExtn2016 extension contained in the IDevID, so it can be
 determined by the manufacturer.
@@ -651,7 +651,7 @@ This document changes the required TLS version: the Registrar and the MASA MUST 
 The Registrar MUST do DNS-ID checks ({{RFC9525}}) on the contents of the certificate provided by the MASA during the
 TLS handshake.
 
-In contrast to the Pledge/Registrar situation, the Registrar always knows the name of the MASA, and MUST always include
+In contrast to the Pledge/Registrar situation, the Registrar always knows the hostname of the MASA, and MUST always include
 an {{RFC6066}} Server Name Indicator.
 
 The presence of the SNI extension is required by the MASA, in order for the MASA's server to host multiple tenants
