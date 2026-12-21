@@ -168,7 +168,7 @@ Next in {{design-considerations}}, some considerations for the design and implem
 
 The following terms are defined in {{RFC8366bis}}, and are used identically as in that document:
 Artifact, Attribute, Domain, Join Registrar and Coordinator (JRC), Malicious Registrar, Manufacturer Authorized Signing Authority
-(MASA), Pledge, Registrar, Onboarding, Owner, Voucher Data, Voucher Request and Voucher.
+(MASA), Pledge, Raw Public Key, Registrar, Onboarding, Owner, Voucher Data, Voucher Request and Voucher.
 
 The protocol described in this document is referred to as cBRSKI, the constrained version of BRSKI {{RFC8995}}.
 
@@ -732,17 +732,17 @@ customer to obtain flexible long-lived vouchers).
 ## Pinning of the Registrar's Public Key {#pinned-with-rpk}
 
 To reduce the size of the voucher, the MASA can pin the public key of the Registrar instead of a PKIX certificate.
-Following {{RFC8366bis}}, this key is called the Raw Public Key (RPK) of the Registrar.
+As in {{RFC8366bis}}, this key is called the Raw Public Key (RPK) of the Registrar here.
 If an RPK is pinned, it MUST be the public key of the Registrar's End-Entity certificate (RPK2 in {{fig-pinning}}).
 
-The '`pinned-domain-cert`' attribute present in a voucher normally pins a domain certificate.
+The '`pinned-domain-cert`' attribute present in a voucher can pin a domain certificate.
 That can be either the End-Entity certificate of the Registrar, or the certificate of a domain CA, as specified in {{masa-pinning-policy}}.
 However, if the Pledge is known by MASA to support RPK pinning and the MASA policy intends to pin the Registrar in the voucher (and not a CA), then MASA SHOULD pin the
 RPK of the Registrar in a '`pinned-domain-pubk`' or '`pinned-domain-pubk-sha256`' attribute, instead of pinning the Registrar's End-Entity certificate, to save space in the voucher.
 The MASA selects between these two attributes based on what the Pledge supports. The '`pinned-domain-pubk-sha256`' attribute results in the smallest voucher.
 
 The value of '`pinned-domain-pubk`' is the DER-encoded SubjectPublicKeyInfo of the Registrar's public key, as defined in {{RFC8366bis}}.
-The value of '`pinned-domain-pubk-sha256`' is the SHA-256 hash of that DER-encoded SubjectPublicKeyInfo, i.e. of the value that '`pinned-domain-pubk`' would carry.
+The value of '`pinned-domain-pubk-sha256`' is the SHA-256 hash of that DER-encoded SubjectPublicKeyInfo, i.e. the hash of the value that '`pinned-domain-pubk`' would carry.
 
 A Pledge that receives a voucher with a pinned RPK MUST verify that it matches the public key of the End-Entity certificate that the Registrar presented in the current DTLS handshake.
 A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RFC8995}}).
@@ -754,7 +754,7 @@ A match ends the provisional state of the DTLS connection ({{Section 5.6.2 of RF
 
 # Artifacts {#artifacts}
 
-The YANG ({{RFC7950}}) module and CBOR serialization for the constrained voucher as used by cBRSKI are described in {{RFC8366bis}}.
+The YANG ({{RFC7950}}) module and CBOR serialization for the constrained voucher used by cBRSKI are described in {{RFC8366bis}}.
 That document also assigns SID values to YANG elements in accordance with {{RFC9254}} and {{RFC9595}}.
 The present section provides some examples of these artifacts and defines a new signature format for these, using COSE.
 
@@ -767,7 +767,7 @@ The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that DER
 A Pledge uses one of '`proximity-registrar-pubk`', '`proximity-registrar-pubk-sha256`' or '`proximity-registrar-cert`' in its PVR.
 A Registrar MUST support a PVR that uses any one of these attributes.
 
-{{RFC8366bis}} also adds the attributes '`pinned-domain-pubk`' and '`pinned-domain-pubk-sha256`' to the voucher, to pin an RPK.
+{{RFC8366bis}} also adds the attributes '`pinned-domain-pubk`' and '`pinned-domain-pubk-sha256`' to the voucher, to pin an RPK ({{pinned-with-rpk}}).
 One of these can be used instead of the '`pinned-domain-cert`' attribute, for a smaller voucher data size.
 
 ## Example Artifacts
@@ -1391,7 +1391,7 @@ In {{Section 9 of RFC8366bis}} two compact alternative attributes for '`proximit
 The Pledge can use these attributes in its PVR to identify the Registrar based on its public key only. Since the full certificate of the proximate Registrar is not included, use of these attributes
 by a Pledge implies that a Registrar could insert another certificate with the same public key identity into the RVR. For example, an older or a newer version of its certificate.
 The MASA will not be able to detect such act by the Registrar. But since any certificate the Registrar could insert in this way still encodes its own identity the additional risk
-of using the RPK alternatives is negligible.
+of using these RPK alternatives is negligible.
 
 When a Registrar sees a PVR that uses one of '`proximity-registrar-pubk`' or '`proximity-registrar-pubk-sha256`' attributes, this implies the Registrar must include the certificate identified by these attributes into its RVR.
 Otherwise, the MASA is unable to verify proximity. This requirement is already implied by the "MUST" requirement in {{registrar-identity}}.
