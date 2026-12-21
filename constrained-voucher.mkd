@@ -96,7 +96,6 @@ informative:
   RFC9597:
   I-D.ietf-6lo-mesh-link-establishment:
   I-D.ietf-anima-masa-considerations:
-  I-D.ietf-anima-jws-voucher:
   I-D.ietf-anima-brski-discovery:
   I-D.ietf-cose-cbor-encoded-cert:
   I-D.ietf-lake-authz:
@@ -1277,29 +1276,12 @@ See {{RFC7252}} for details.
 
 ## Use of cBRSKI with HTTPS
 
-This specification contains two major extensions to {{RFC8995}}: a constrained voucher format (COSE), and a constrained transfer protocol (CoAP).
-
-On constrained networks with constrained devices, it makes sense to use both together.
-However, this document does not mandate that this be the only way.
-
-A given constrained device design and software may be re-used for multiple device models, such as a model having only an IEEE 802.15.4 radio, or a model
-having only an IEEE 802.11 (Wi-Fi) radio, or a model having both these radios.
-A manufacturer of such device models may wish to have code only for the use of the constrained voucher format (COSE), and use it on all supported radios
-including the IEEE 802.11 radio. For this radio, the software stack to support HTTP/TLS may be already integrated into the radio module hence it is
-attractive for the manufacturer to reuse this. This type of approach is supported by this document.
-In the case that HTTPS is used, the regular long {{RFC8995}} resource names are used, together with the new `application/voucher+cose` media type described in this document.
-For status telemetry requests, the format and requirements defined in {{telemetry}} remain unchanged.
-
-Other combinations are possible, but they are not enumerated here.
-New work such as {{I-D.ietf-anima-jws-voucher}} provides new formats that may be usable over a number of different transports.
-In general, sending larger payloads over constrained networks makes less sense,
-while sending smaller payloads over unconstrained networks is perfectly acceptable.
-
-The Pledge will in most cases support a single voucher format, which it uses without negotiation i.e. without discovery of formats supported.
-The Registrar, being unconstrained, is expected to support all voucher formats.
-There will be cases where a Registrar does not support a new format that a new Pledge uses, and this is an unfortunate situation that will result in lack of interoperation.
-
-The responsibility for supporting new formats is on the Registrar.
+This document defines the use of the COSE-signed voucher format between Pledge and Registrar over CoAPS only.
+A Pledge could in principle use the same voucher format over HTTPS, in combination with all the BRSKI operations and
+HTTP resources defined in {{RFC8995}}.
+This can be attractive for a manufacturer that wants to use a single voucher implementation in device models that connect via
+different types of networks, using either CoAP or HTTP.
+Such use of HTTPS is out of scope of this document, but may be specified in future work.
 
 
 # Security Considerations {#security}
@@ -1932,6 +1914,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Write elided bytes inside the byte string literal, as in h'A119 ... 3839'; define this notation in the Terminology section.
     Specify which certificates the Pledge sends in the DTLS handshake: its IDevID and intermediate CA certificates, not the root CA certificate.
     The Pledge reports a successful enrollment (`/es`) over the existing DTLS connection, without a new handshake.
+    Use of the COSE-signed voucher format with HTTPS between Pledge and Registrar is now out of scope.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
