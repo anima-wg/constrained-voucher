@@ -629,22 +629,7 @@ The Registrar indicates the voucher format (by media type) it wants to receive f
 This format MUST be the format requested by the PVR, either explicitly or implicitly,
 so that the Pledge can parse the resulting voucher.
 
-At the moment of writing the creation of CoAPS-based MASAs is deemed unrealistic and unnecessary.
-The use of CoAP for the BRSKI-MASA connection is out of scope but can be the subject of another document.
-Some consideration was made to specify CoAP support for consistency, but:
-
-* the Registrar is not expected to be so constrained that it cannot support HTTPS client connections.
-
-* the technology and experience to build Internet-scale HTTPS responders (which the MASA is) is common, while the experience doing the same for CoAP is much less common.
-
-* a Registrar is likely to provide onboarding services to both constrained and non-constrained devices.  Such a Registrar would need to speak HTTPS anyway.
-
-* a manufacturer is likely to offer both constrained and non-constrained devices, so there may in practice be no situation
-in which the MASA could be CoAP-only.
-Additionally, as the MASA is intended to be a function that can easily be outsourced to a third-party service provider,
-reducing the complexity would also seem to reduce the cost of that function.
-
-* security-related considerations: see {{security-masa-coaps}}.
+The use of CoAP for the BRSKI-MASA connection is out of scope of this document: see {{masa-https}} for the rationale.
 
 ## Registrar Voucher Request {#brski-masa-rvr}
 
@@ -1281,6 +1266,25 @@ This is first an ACK message with code 0.0 that acknowledges the reception of th
 It is followed by a CON message with a code 2.04 response in a separate CoAP message.
 See {{RFC7252}} for details.
 
+## Use of HTTPS for the BRSKI-MASA Protocol {#masa-https}
+
+At the moment of writing the creation of CoAPS-based MASAs is deemed unrealistic and unnecessary.
+The use of CoAP for the BRSKI-MASA connection is out of scope but can be the subject of another document.
+Some consideration was made to specify CoAP support for consistency with the BRSKI-EST protocol, but:
+
+* the Registrar is not expected to be so constrained that it cannot support HTTPS client connections.
+
+* the technology and experience to build Internet-scale HTTPS responders (which the MASA is) is common, while the experience doing the same for CoAP is much less common.
+
+* a Registrar is likely to provide onboarding services to both constrained and non-constrained devices.  Such a Registrar would need to speak HTTPS anyway.
+
+* a manufacturer is likely to offer both constrained and non-constrained devices, so there may in practice be no situation
+in which the MASA could be CoAP-only.
+Additionally, as the MASA is intended to be a function that can easily be outsourced to a third-party service provider,
+reducing the complexity would also seem to reduce the cost of that function.
+
+* security-related considerations: see {{security-masa-coaps}}.
+
 ## Use of cBRSKI with HTTPS by a Pledge
 
 This document defines the use of the COSE-signed voucher format between Pledge and Registrar over CoAPS only.
@@ -1353,7 +1357,7 @@ The use of a manufacturer-signed IDevID certificate provides for discovery of th
 
 ## Security of the BRSKI-MASA Protocol {#security-masa-coaps}
 
-{{brski-masa-protocol-format}} explains why no CoAPS version of the BRSKI-MASA protocol is specified.
+{{masa-https}} explains why no CoAPS version of the BRSKI-MASA protocol is specified.
 The connection from the Registrar to the MASA continues to be HTTPS as in {{RFC8995}}.
 
 This choice enables the BRSKI-MASA protocol, which operates over the open Internet, to be secured using standard
