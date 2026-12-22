@@ -1001,7 +1001,7 @@ COSE protected header parameters is used to contain the needed certificates for 
 
 To signal the complete chain of the MASA's signing identity to the Registrar, the MASA MUST include the complete
 chain of signing certificates in an '`x5bag`' attribute in the unprotected header of the voucher.
-This allows the Registrar to optionally validate the voucher before forwarding it to the Pledge, or to validate it for
+This allows the Registrar to optionally validate the voucher ({{reg-optional-validation}}) before forwarding it to the Pledge, or to validate it for
 logging purposes.
 There is no voucher size impact of including this certificate chain in an unprotected '`x5bag`' COSE header parameter for
 constrained networks, because the Registrar will remove this unprotected attribute prior to forwarding the voucher
@@ -1009,10 +1009,6 @@ response to the Pledge, as defined in {{brski-extensions-registrar}}.
 
 Note that cBRSKI currently does not support signing the voucher with a key for which there is no corresponding
 certificate at all.
-If the MASA wants to sign a voucher with a key that is not part of any PKIX hierarchy, it creates
-a single self-signed "placeholder" root CA certificate that uses the designated key as the public key.
-This "placeholder" certificate is then included as the sole certificate in an unprotected '`x5bag`' header parameter,
-as defined in the previous paragraph.
 
 Below, an example is shown of a COSE-signed voucher as created by MASA.
 This example shows the common case where a protected '`x5bag`' (32) attribute is not used, while an unprotected
@@ -1036,21 +1032,16 @@ COSE_Sign1 object, whose signature is stored as the last CBOR array element in t
 
 In {{voucher-example}} a further example of a signed voucher is shown.
 
-### Optional Validation of Voucher by Registrar
+### Optional Validation of Voucher by Registrar {#reg-optional-validation}
 
 For a Registrar, validation of the voucher and/or the signature of the voucher is optional, per {{Section 5.6 of RFC8995}}.
 However, if a Registrar does perform the validation of the signature chain, communicated in the '`x5bag`' unprotected
-COSE header parameter (see {{sign-voucher-masa}}), it MUST validate that one of the below cases hold:
+COSE header parameter (see {{sign-voucher-masa}}), it MUST validate that the signature chain consists of one or more
+certificates that can be chained to a known (preconfigured) trust root in the Registrar.
 
-1. The signature chain is a single self-signed root CA certificate with a correct signature; and the public key in
-   this certificate is also the public key that signed the voucher. This represents the case where a voucher has been
-   effectively signed with a key that is not part of any PKIX hierarchy.
-2. The signature chain consists of one or more certificates that can be chained to a known (preconfigured) trust root
-   in the Registrar.
-
-The above validation elements are needed only for cases where (nonceless) vouchers are communicated over potentially
-unsecure channels to the Registrar. Since the '`x5bag`' header parameter is not protected by the voucher's COSE
-signature, it could have been modified in transit.
+The above validation is useful for cases where vouchers are communicated over potentially
+unsecure channels to the Registrar. Since the unprotected '`x5bag`' header parameter is not protected by the voucher's
+COSE signature, it could have been modified in transit or in storage.
 
 ### Additional Information in the COSE Header
 
@@ -1947,6 +1938,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     The Pledge reports a successful enrollment (`/es`) over the existing DTLS connection, without a new handshake.
     Use of the COSE-signed voucher format with HTTPS between Pledge and Registrar is now out of scope.
     List only the updates that apply to BRSKI in general in the section on updates to RFC 8995; other requirements are extensions for cBRSKI only.
+    Remove the self-signed "placeholder" certificate for a MASA voucher signing key that is not part of a PKIX hierarchy.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
