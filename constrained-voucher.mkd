@@ -1696,7 +1696,6 @@ A success response without payload will then be sent by the Registrar back to th
 This appendix provides examples of COSE-signed voucher requests and vouchers. First, the used test keys and PKIX certificates are described, followed by examples of
 a constrained PVR, RVR and voucher.
 
-
 ## Pledge, Registrar and MASA Keys
 
 This section documents the public and private keys used for all examples in this appendix. These keys are not used in any
@@ -1787,7 +1786,7 @@ The complete payload `signed_pvr` is shown below as a hexadecimal dump (with lf 
 
 INSERT_HEX_FROM_FILE examples/cose-examples/pvr.hex END
 
-The representation of `signed_pvr` in CBOR diagnostic format (without elided bytes and with lf added) is:
+The representation of `signed_pvr` in CBOR diagnostic notation (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/pvr.txt END
 
@@ -1825,7 +1824,7 @@ The complete content `signed_rvr` is shown below as a hexadecimal dump (with lf 
 
 INSERT_HEX_FROM_FILE examples/cose-examples/rvr.hex END
 
-The representation of `signed_rvr` in CBOR diagnostic format (without elided bytes and with lf added) is:
+The representation of `signed_rvr` in CBOR diagnostic notation (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/rvr.txt END
 
@@ -1841,7 +1840,7 @@ The first two form the signing certificate chain of the Registrar ({{registrar-i
 The third is the certificate that the Pledge used to identify itself in the DTLS handshake with the Registrar ({{sign-rvr}}).
 In this example the Pledge sent only its IDevID certificate in that handshake. The MASA CA certificate that issued the IDevID
 is a root CA certificate, which the MASA already has, and it is not included by the Pledge ({{idevid-auth}}).
-The order of the certificates in an '`x5bag`' has no meaning ({{RFC9360}}).
+The order of the certificates in an '`x5bag`' has no meaning {{RFC9360}}.
 
 
 ## COSE-signed Voucher from MASA   {#voucher-example}
@@ -1863,7 +1862,7 @@ The complete content `signed_voucher_masa` is shown below as a hexadecimal dump 
 
 INSERT_HEX_FROM_FILE examples/cose-examples/voucher-masa.hex END
 
-The representation of `signed_voucher_masa` in CBOR diagnostic format (without elided bytes and with lf added) is:
+The representation of `signed_voucher_masa` in CBOR diagnostic notation (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher-masa.txt END
 
@@ -1889,7 +1888,7 @@ The complete payload `signed_voucher` is shown below as a hexadecimal dump (with
 
 INSERT_HEX_FROM_FILE examples/cose-examples/voucher.hex END
 
-The representation of `signed_voucher` in CBOR diagnostic format (without elided bytes and with lf added) is:
+The representation of `signed_voucher` in CBOR diagnostic notation (without elided bytes and with lf added) is:
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher.txt END
 
@@ -1901,8 +1900,8 @@ INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher-nonsigned.txt END
 The voucher data contains the nonce from the PVR (key 7, SID 2458).
 The MASA has pinned the Registrar's public key by its SHA-256 hash: key 10 decodes to SID 2461 ('`pinned-domain-pubk-sha256`') based
 on the delta encoding defined by {{RFC9254}}.
-The hashed value is the DER-encoded SubjectPublicKeyInfo of the Registrar certificate shown in {{cosesign-registrar-cert}}.
-This is also the value of the '`proximity-registrar-pubk`' attribute in the PVR ({{pvr-example}}).
+The input to the hash is the DER-encoded SubjectPublicKeyInfo of the Registrar certificate shown in {{cosesign-registrar-cert}}.
+This SubjectPublicKeyInfo is also the value of the '`proximity-registrar-pubk`' attribute in the PVR ({{pvr-example}}).
 
 # Acknowledgements
 {:numbered="false"}
