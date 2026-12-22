@@ -1587,7 +1587,7 @@ The CoAP headers are only fully worked out for the first example, enrollstatus.
 In these examples the Pledge encodes the request URI path using the Uri-Path-Abbrev Option ({{uri-path-abbrev}}).
 The first line of each request shows the equivalent URI path for readability; this path is not sent as Uri-Path Options.
 
-## enrollstatus {#es}
+## Enroll Status Telemetry Message Example (enrollstatus) {#es}
 
 A coaps enrollstatus message from Pledge to Registrar can be as follows, for the case of enrollment success.
 The payload is shown in CBOR diagnostic notation, followed by its binary CBOR encoding in hexadecimal (18 bytes):
@@ -1668,7 +1668,7 @@ Which in case of a piggybacked response has the following CoAP header fields:
   Token = 0x4d
 ~~~
 
-## voucher_status
+## Voucher Status Telemetry Message Example (voucher_status)
 
 A coaps voucher_status message from Pledge to Registrar can be as follows:
 
@@ -1755,7 +1755,7 @@ Below is the hexadecimal representation of the binary X.509 DER-encoded certific
 
 INSERT_HEX_FROM_FILE examples/cose-examples/domain_ca.hex END
 
-### MASA Certificate {#cose-example-masa-cert}
+### MASA CA Certificate {#cose-example-masa-cert}
 
 The MASA CA certificate is the CA that signed the Pledge's IDevID certificate.
 
