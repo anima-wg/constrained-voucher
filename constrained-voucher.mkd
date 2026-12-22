@@ -502,6 +502,14 @@ or if a multicast CoAP request is retried after no responses were received.
 ## CoAP Responses {#brski-coap-responses}
 
 {{RFC8995, Section 5}} defines a number of HTTP response codes that the Registrar is to return when certain conditions occur.
+These map to CoAP response codes as follows.
+
+The 200 response code for a successful request maps to CoAP code 2.04 (Changed) for a POST request, as in EST-coaps ({{Section 4.5 of RFC9148}}).
+A 2.04 response to a voucher request (`/rv`) always carries the voucher as its payload.
+A 2.04 response to a status telemetry request (`/vs`, `/es`) has an empty payload.
+
+For a successful GET request, such as the CA certificates request (`/crts`), the Registrar returns 2.05 (Content).
+If the GET request includes an ETag Option, the Registrar MAY return 2.03 (Valid) instead ({{Section 5.10.6 of RFC7252}}).
 
 The 401, 403, 404, 406 and 415 response codes map directly to CoAP codes 4.01, 4.03, 4.04, 4.06 and 4.15 respectively.
 
@@ -826,7 +834,7 @@ or some external means of obtaining the current time, such as Network Time Proto
 ## Signing Voucher and Voucher Request Artifacts with COSE {#VR-COSE}
 
 The COSE_Sign1 structure is discussed in {{Section 4.2 of RFC9052}}.
-The CBOR object that carries the body, the signature, and the information about the body and signature is called the COSE_Sign1 structure.
+This is the CBOR object that carries the body, the signature, and the meta-information about the body and signature.
 It is used when only one signature is used on the body.
 
 The signature algorithm of a PVR and of a voucher is selected by the manufacturer, which controls both the Pledge and the MASA.
@@ -1278,9 +1286,8 @@ Yet, this MASA still needs to support both SID integers and strings in a receive
 may use attribute (string) names.
 
 ## CoAP Usage
-A successful POST request to the Registrar's telemetry resources (`/vs`, `/es`) returns a 2.04 Changed response with empty payload.
 
-A CoAP client sending a request should be aware that the server, even in case of an empty payload, may use either a piggybacked
+A CoAP client sending a request should be aware that the server, even for a response with an empty payload ({{brski-coap-responses}}), may use either a piggybacked
 CoAP response (for example ACK with code 2.04) but may also respond with a separate CoAP response.
 This is first an ACK message with code 0.0 that acknowledges the reception of the request.
 It is followed by a CON message with a code 2.04 response in a separate CoAP message.
@@ -1962,6 +1969,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Use of the COSE-signed voucher format with HTTPS between Pledge and Registrar is now out of scope.
     List only the updates that apply to BRSKI in general in the section on updates to RFC 8995; other requirements are extensions for cBRSKI only.
     Remove the self-signed "placeholder" certificate for a MASA voucher signing key that is not part of a PKIX hierarchy.
+    Specify the CoAP response codes for successful requests: 2.04 for POST, 2.05 for GET, and optionally 2.03 for a GET with an ETag Option.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
