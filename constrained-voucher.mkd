@@ -873,6 +873,8 @@ field restricts the key usage for verification of this COSE object to a particul
 
 ### Signing of Registrar Voucher Request (RVR) {#sign-rvr}
 
+#### Using the 'x5bag' in the RVR
+
 A Registrar MUST include a COSE '`x5bag`' structure in the RVR as explained in {{registrar-identity}}.
 Below, an example Registrar Voucher Request (RVR) is shown that includes the '`x5bag`' unprotected
 header parameter (32). The bag contains three certificates in this case: the Registrar's End-Entity certificate, the
@@ -896,10 +898,12 @@ certificate of the domain CA that issued it, and the Pledge's IDevID certificate
 )
 ~~~~
 
+In {{rvr-example}} a further example of a signed RVR is shown.
+
 Besides storing the Registrar's own RVR-signing certificate chain (per {{registrar-identity}}), the Registrar MUST
 include in the same '`x5bag`' structure all the certificates that the Pledge sent to identify
-itself in the Pledge/Registrar DTLS handshake: the End-Entity (IDevID) certificate and any intermediate CA certificates
-({{idevid-auth}}). The root CA certificate of the Pledge's manufacturer is normally not among these.
+itself in the Pledge/Registrar DTLS handshake: the End-Entity (IDevID) certificate, any intermediate CA certificates
+({{idevid-auth}}), and the root CA certificate if the Pledge provided it.
 This serves two purposes:
 
 1. A MASA that does not store the IDevIDs for all Pledges and their related sub-CAs is still able to reconstruct the
@@ -910,6 +914,8 @@ This serves two purposes:
    case the onboarding attempt fails.
    Having the complete signing certificate chain at hand facilitates finding the root cause of the problem and helps
    in the communication with the customer.
+
+#### Including the Key ID (kid) in the RVR
 
 A '`kid`' (key ID) field is OPTIONAL in the unprotected COSE header parameters map of a COSE object.
 If present, it identifies the public key of the key pair that was used to sign the
@@ -926,8 +932,6 @@ support commonly used methods. In order to support future business cases and sup
 a Registrar using the '`kid`' field MUST be configurable, on a per-manufacturer basis,
 to select a particular method for generating the '`kid`' value such that it is compatible with the method that
 the manufacturer expects. Note that the '`kid`' field always has a CBOR byte string (bstr) format.
-
-In {{rvr-example}} a further example of a signed RVR is shown.
 
 ### Signing of Pledge Voucher Request (PVR)
 
