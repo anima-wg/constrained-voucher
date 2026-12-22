@@ -43,7 +43,6 @@ author:
 
 
 normative:
-  RFC4193:
   RFC5280:
   RFC6066:
   RFC6690:
@@ -78,6 +77,7 @@ normative:
     date: 2018
 
 informative:
+  RFC4193:
   RFC4443:
   RFC5652:
   RFC6282:
@@ -166,8 +166,9 @@ Next in {{design-considerations}}, some considerations for the design and implem
 # Terminology and Notation {#Terminology}
 
 The following terms are defined in {{RFC8366bis}}, and are used identically as in that document:
-Artifact, Attribute, Domain, Join Registrar and Coordinator (JRC), Malicious Registrar, Manufacturer Authorized Signing Authority
-(MASA), Pledge, Raw Public Key, Registrar, Onboarding, Owner, Voucher Data, Voucher Request and Voucher.
+Artifact, Attribute, Domain, Manufacturer Authorized Signing Authority (MASA), Onboarding, Owner, Pledge,
+Pledge Voucher Request (PVR), Raw Public Key, Registrar, Registrar Voucher Request (RVR), Trust Anchor,
+Voucher Data, Voucher Request and Voucher.
 
 The protocol described in this document is referred to as cBRSKI, the constrained version of BRSKI {{RFC8995}}.
 
@@ -179,10 +180,6 @@ Explicit Trust Anchor (TA), Explicit TA database, Third-party TA.
 
 The following terms from {{RFC7252}} are used identically as in that document:
 Confirmable (CON), Acknowledgement (ACK), Endpoint, Client, Server, Piggybacked Response, resource, Resource Discovery, Content-Format.
-
-The term Pledge Voucher Request, or acronym PVR, is introduced to refer to the voucher request between the Pledge and the Registrar.
-
-The term Registrar Voucher Request, or acronym RVR, is introduced to refer to the voucher request between the Registrar and the MASA.
 
 The terms "PKIX Certificate" and "certificate" both refer to the X.509v3 profile described in {{RFC5280}}.
 
@@ -360,7 +357,8 @@ Therefore, it cannot do DNS-ID validation ({{RFC9525}}) on the Registrar's certi
 Instead, it must do validation using the voucher.
 
 Without knowing the hostname, the Pledge cannot put any reasonable value into the {{RFC6066}} Server Name Indicator (SNI) extension.
-Therefore the Pledge SHOULD omit the SNI extension as per {{Section 9.2 of RFC9846}}.
+Therefore the Pledge SHOULD omit the SNI extension, which is allowed per the last paragraph of {{Section 9.2 of RFC9846}}
+for applications that cannot make use of it.
 
 In some cases, particularly while testing BRSKI, a Pledge may be given the hostname of a particular Registrar to connect to directly.
 Such a bypass of the discovery process may result in the Pledge taking a different code branch to establish a (D)TLS connection, and may result in the SNI being inserted by a library.
@@ -406,8 +404,8 @@ For EST-coaps, {{Section 4.1 of RFC9148}} defines the CoAP \<`short-name`\> reso
 For cBRSKI, this document defines the short resource names based on the {{RFC8995}} long HTTP resource names.
 See {{brski-est-short-uri-table}} for a summary of these resource names.
 
-{{discovery-considerations}} details how the Pledge discovers a Join Proxy's link-local address and port in different
-deployment scenarios.
+{{discovery}} defines how the Pledge discovers a Join Proxy's link-local address and port by default, and
+{{discovery-considerations}} covers specific deployment scenarios.
 
 The request URI formats defined above enable the Pledge to perform onboarding/enrollment without requiring discovery of
 the available onboarding options, voucher formats, BRSKI/EST resources, enrollment protocols, and so on.
@@ -426,7 +424,7 @@ This is the address and port where a Join Proxy would relay DTLS records from th
 
 Note that only content-format 836 (`application/voucher+cose`) is defined in this document for the payload sent to the
 voucher request resource (`/rv`).
-Content-format 836 MUST be supported by the Registrar for the `/rv` resource.
+Content-format 836 MUST be supported by the Registrar for the `/rv` resource, both as request payload and as response payload.
 
 A Pledge MAY indicate the desired format of the voucher response, using the Accept Option in its request.
 If the Accept Option is omitted in the request, the Registrar MUST return the voucher in the same format as the
@@ -506,7 +504,7 @@ or if a multicast CoAP request is retried after no responses were received.
 
 The 401, 403, 404, 406 and 415 response codes map directly to CoAP codes 4.01, 4.03, 4.04, 4.06 and 4.15 respectively.
 
-The 202 Retry process which may occur in the voucher request, is to be handled in the same way as the {{Section 4.7 of RFC9148}} process for Delayed Responses.
+The 202 Retry process, which may occur for a voucher request, is handled in the same way as a delayed response in EST-coaps ({{Section 4.7 of RFC9148}}).
 
 
 ## Extensions to EST-coaps {#brski-est-extensions}
@@ -567,7 +565,7 @@ cBRSKI uses this format for the `/crts` resource: a Pledge requests it as specif
 A cBRSKI-compliant Registrar and an EST-coaps server in general MUST support content-format 62 for the `/crts` resource.
 
 The multipart collection MUST contain the individual CA certificates, each encoded as an `application/pkix-cert` (287) representation. Future documents may define other certificate formats: the multipart collection can handle any future types.
-The order of CA certificates MUST be in the CA hierarchy order starting from the issuer of the client's certificate (the LDevID certificate, in cBRSKI) first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
+The order of CA certificates MUST be in the CA hierarchy order starting from the CA that issues the client's certificate (the LDevID certificate, in cBRSKI) first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
 These further CA certificates may be Third-party TAs as defined in {{RFC7030}}. The highest-level domain CA may or may not be a root CA certificate.
 
 As an example, for the two-level CA domain PKI of {{fig-twoca}} the multipart container typically contains two representations:
@@ -603,10 +601,6 @@ unprotected COSE header attributes (which are defined in {{RFC9360}}).
 The contents of these unprotected attributes are solely for validation/logging use by the Registrar.
 Removing these attributes reduces the voucher size on the constrained network path to the Pledge.
 
-The content-format 60 (`application/cbor`) MUST be supported by the Registrar for the `/vs` and `/es` resources.
-
-Content-format 836 (`application/voucher+cose`) MUST be supported by the Registrar for the `/rv` resource for CoAP POST requests, both as request payload and as response payload.
-
 Content-format 287 (`application/pkix-cert`) MUST be supported by the Registrar as a response payload for the `/sen` and `/sren` resources.
 
 
@@ -626,7 +620,7 @@ Specifically, the Registrar MUST use the media type `application/voucher+cose` f
 when the Pledge used content-format 836 in the payload of its request to the Registrar.
 
 The Registrar indicates the voucher format (by media type) it wants to receive from MASA using the HTTP Accept header.
-This format MUST be the format requested by the PVR, either explicitly or implicitly,
+This format MUST be the format that the Pledge requested, either explicitly using the Accept Option or implicitly by the format of its PVR,
 so that the Pledge can parse the resulting voucher.
 
 The use of CoAP for the BRSKI-MASA connection is out of scope of this document: see {{masa-https}} for the rationale.
@@ -643,7 +637,7 @@ A TLS/HTTPS connection is established between the Registrar and MASA.
 {{Section 5.4 of RFC8995}} explains this process.
 A MASA that supports unconstrained voucher formats can be configured to support any constrained voucher formats also.
 However, there is no requirement that a single MASA be used to handle both constrained and unconstrained voucher requests:
-the choice of MASA is determined by the id-mod-MASAURLExtn2016 extension contained in the IDevID, so it can be
+the choice of MASA is determined by the MASA URI extension ({{Section 2.3.2 of RFC8995}}) contained in the IDevID, so it can be
 determined by the manufacturer.
 
 This document changes the required TLS version: the Registrar and the MASA MUST use TLS version 1.3 {{RFC9846}} or newer for this connection.
@@ -700,7 +694,7 @@ The Registrar MUST place all the certificates needed by MASA to validate the sig
 ## MASA Pinning Policy {#masa-pinning-policy}
 
 The MASA, having assembled and verified the certificate chain that signed the RVR then needs to select a certificate to pin.
-(For the case that only the Registrar's End-Entity certificate is included, only this certificate can be selected and this section does not apply.)
+(If the RVR includes only the Registrar's End-Entity certificate, the MASA can only pin this certificate or its public key.)
 The BRSKI policy for pinning by the MASA as described in {{Section 5.5.2 of RFC8995}} leaves much flexibility to the manufacturer.
 
 The present document adds the following cBRSKI-specific rules to the MASA pinning policy to reduce the network load
@@ -772,6 +766,9 @@ The value of '`proximity-registrar-pubk-sha256`' is the SHA-256 hash of that DER
 
 A Pledge uses one of '`proximity-registrar-pubk`', '`proximity-registrar-pubk-sha256`' or '`proximity-registrar-cert`' in its PVR.
 A Registrar MUST support a PVR that uses any one of these attributes.
+
+A Registrar MUST support both SID integers and names as keys in a PVR and in a voucher it receives.
+Likewise, a MASA MUST support both key types in an RVR, because a Registrar may use either (see {{example-rvr}}).
 
 {{RFC8366bis}} also adds the attributes '`pinned-domain-pubk`' and '`pinned-domain-pubk-sha256`' to the voucher, to pin an RPK ({{pinned-with-rpk}}).
 One of these can be used instead of the '`pinned-domain-cert`' attribute, for a smaller voucher data size.
@@ -965,14 +962,14 @@ The example below shows a PVR with '`kid`' present as an unprotected header para
 
 The Pledge SHOULD NOT use the '`x5bag`' or '`x5chain`' COSE header parameters in the PVR.
 A Registrar that processes a PVR with such a structure MUST ignore its contents,
-and MUST use only the TLS Client Certificate extension for
+and MUST use only the certificate that the Pledge presented in the DTLS handshake for
 authentication of the Pledge.
 
 Even though '`x5bag`' and '`x5chain`' are ignored by the Registrar, their contents are being sent to the MASA as
 part of the PVR embedded in the RVR.
 A situation where the Pledge MAY use the '`x5bag`' or '`x5chain`' structure is for communication
-of certificate chains to the MASA.  This would arise in some vendor-
-specific situations involving outsourcing of MASA functionality, or
+of certificate chains to the MASA.  This would arise in some
+vendor-specific situations involving outsourcing of MASA functionality, or
 rekeying of the IDevID certification authority.
 
 In {{pvr-example}} a further example of a signed PVR is shown.
@@ -982,7 +979,7 @@ In {{pvr-example}} a further example of a signed PVR is shown.
 The MASA SHOULD NOT use a '`kid`' parameter in the voucher response, because the MASA's signing
 key is already known to the Pledge. Still, where needed the MASA MAY use
 a '`kid`' parameter in the voucher response to help the Pledge identify the right MASA public key
-to verify against. This can occur for example if a Pledge has multiple IDevID identities.
+to verify against. This can occur for example if a Pledge stores multiple MASA public keys or trust anchors.
 
 The MASA SHOULD NOT include an '`x5bag`' or '`x5chain`' attribute in the protected header of the voucher response, because
 normally a Pledge already stores the required public key for validation of the signed voucher.
@@ -992,9 +989,9 @@ This approach is not recommended, because including certificates in the protecte
 significantly increase the size of the voucher, impacting cBRSKI operation on constrained networks.
 
 For example, if the MASA signing key is based upon a PKI (see {{Section 2.4 of I-D.ietf-anima-masa-considerations}}), and the Pledge
-only pre-stores a manufacturer (root) CA identity in its Trust Store which is not the identity that signs the voucher,
-then a certificate chain needs to be included with the voucher in order for the Pledge to validate the MASA signing CA's signature
-by validating the chain up to the CA in its Trust Store.
+only pre-stores a manufacturer (root) CA certificate as a Trust Anchor, which is not the identity that signs the voucher,
+then a certificate chain needs to be included with the voucher in order for the Pledge to validate the MASA's signature
+by validating the chain up to this Trust Anchor.
 In BRSKI CMS signed vouchers {{RFC8995}}, the CMS structure has a place for such a certificate chain.
 In cBRSKI COSE-signed vouchers, the '`x5bag`' attribute {{RFC9360}} placed in the
 COSE protected header parameters is used to contain the needed certificates for the Pledge to form the chain.
@@ -1217,9 +1214,11 @@ the specific deployments listed here.
 
 ## 6TiSCH Deployments
 
-In 6TiSCH networks, the Constrained Join Protocol (CoJP) is used as described in {{RFC9031}}.
+In 6TiSCH networks, a Pledge discovers a 6TiSCH-compliant Join Proxy using the IEEE 802.15.4 Enhanced Beacon, which
+has been extended in {{RFC9032}} for this purpose.
+Note that the join procedure currently defined for 6TiSCH is the Constrained Join Protocol (CoJP) {{RFC9031}}, which
+is based on a pre-shared key and does not use cBRSKI.
 Such networks are expected to use EDHOC {{RFC9528}} for key management, which is out of scope of this document.
-The IEEE 802.15.4 Enhanced Beacon has been extended in {{RFC9032}} to allow for discovery of a 6TiSCH-compliant Join Proxy.
 
 ## IP networks using GRASP
 
@@ -1274,8 +1273,8 @@ if the SID ({{RFC9254}}, {{RFC9595}}) translation process is used that assigns i
 
 To obtain the lowest code size and RAM use on the Pledge, it is recommended that a Pledge is designed to only process/generate these SID integers and not the lengthy strings.
 The MASA in that case is required to generate the voucher data for that Pledge using only SID integers.
-Yet, this MASA MUST still support both SID integers and strings, to be able to process attribute (string)
-names in the RVR which the Registrar may use.
+Yet, this MASA still needs to support both SID integers and strings in a received RVR ({{artifacts}}), because the Registrar
+may use attribute (string) names.
 
 ## CoAP Usage
 A successful POST request to the Registrar's telemetry resources (`/vs`, `/es`) returns a 2.04 Changed response with empty payload.
@@ -1393,10 +1392,10 @@ Reducing the complexity of MASA (i.e. fewer protocols supported) also reduces it
 ## Registrar Certificate May Be Self-signed
 
 The provisional (D)TLS connection formed by the Pledge with the Registrar does not authenticate the Registrar's identity.
-This Registrar's identity is validated by the {{RFC8366bis}} voucher that is issued by the MASA, signed with a trust anchor that was built-in to the Pledge.
+The Registrar's identity is validated by the {{RFC8366bis}} voucher that is issued by the MASA. The Pledge verifies the signature of this voucher using a trust anchor that was built in by the manufacturer.
 
 The Registrar may therefore use any certificate, including a self-signed one.
-The only restrictions on the certificate is that it must have EKU bits set as detailed in {{registrar-certificate-requirement-server}} and {{registrar-certificate-requirement-client}}.
+The only restriction on the certificate is that it must have the Extended Key Usage (EKU) values set as detailed in {{registrar-certificate-requirement-server}} and {{registrar-certificate-requirement-client}}.
 
 ## Use of RPK Alternatives to '`proximity-registrar-cert`'
 
@@ -1457,8 +1456,8 @@ is equivalent to the `application/yang-data+cbor` media type {{RFC9254}} without
 
 Furthermore,
 
-* a Registrar assumes that mixed SIDs/names MAY be present in a received PVR or voucher;
-* a MASA assumes that mixed SIDs/names MAY be present in a received RVR;
+* a Registrar assumes that mixed SIDs/names may be present in a received PVR or voucher;
+* a MASA assumes that mixed SIDs/names may be present in a received RVR;
 * a Pledge assumes, depending on its implementation, that SIDs are present only, or names are present only, or mixed
   SIDs/names are present in a received voucher.
 
@@ -1532,13 +1531,13 @@ This section registers the "+cose" suffix in the "Structured Syntax Suffixes" IA
 This appendix lists software and security libraries that may be useful for implementing cBRSKI functionality.
 
 ## Security Library Support {#libsup}
-For the implementation of BRSKI/cBRSKI, the use of a software library to manipulate PKIX certificates, establish secure (D)TLS connections, and use crypto algorithms is often beneficial. C-based examples are OpenSSL (which supports DTLS 1.3 from version 4.1), wolfSSL (which also supports DTLS 1.3) and mbedtls. Others more targeted to specific platforms or languages exist. It is important to realize that the library interfaces differ significantly between libraries.
+For the implementation of BRSKI/cBRSKI, the use of a software library to manipulate PKIX certificates, establish secure (D)TLS connections, and use crypto algorithms is often beneficial. C-based examples are OpenSSL (which supports DTLS 1.3 from version 4.1), wolfSSL (which also supports DTLS 1.3) and Mbed TLS. Others more targeted to specific platforms or languages exist. It is important to realize that the library interfaces differ significantly between libraries.
 
 Libraries do not support all known crypto algorithms. Before deciding on a library, it is important to look at their supported crypto algorithms and the roadmap for future support. Apart from availability, the library footprint, and the required execution cycles should be investigated beforehand.
 
 The handling of certificates usually includes the checking of a certificate chain. In some libraries, chains are constructed and verified on the basis of a set of certificates, the trust anchor (usually a self signed root CA), and the target certificate. In other libraries, the chain must be constructed beforehand and obey ordering criteria. Verification always includes the checking of the signatures. Less frequent is the checking of the validity of the dates or checking the existence of a revoked certificate in the chain against a set of revoked certificates. Checking the chain on the consistency of the certificate extensions which specify the use of the certificate usually needs to be programmed explicitly.
 
-A library can be used to construct a (D)TLS connection. Not all libraries support DTLS 1.3, which cBRSKI requires: this needs to be checked when selecting a library. It is useful to realize that differences between (D)TLS implementations will occur due to the differences in the certificate checks supported by the library. On top of that, checks between client and server certificates enforced by (D)TLS are not always helpful for a BRSKI implementation. For example, the certificates of Pledge and Registrar are usually not related when the BRSKI protocol is started. It must be verified that checks on the relation between client and server certificates do not hamper a succesful DTLS connection establishment.
+A library can be used to construct a (D)TLS connection. Not all libraries support DTLS 1.3, which cBRSKI requires: this needs to be checked when selecting a library. It is useful to realize that differences between (D)TLS implementations will occur due to the differences in the certificate checks supported by the library. On top of that, checks between client and server certificates enforced by (D)TLS are not always helpful for a BRSKI implementation. For example, the certificates of Pledge and Registrar are usually not related when the BRSKI protocol is started. It must be verified that checks on the relation between client and server certificates do not hamper a successful DTLS connection establishment.
 
 ### OpenSSL Example Code
 
@@ -1546,7 +1545,7 @@ From OpenSSL's apps/verify.c :
 
 INSERT_C_FROM_FILE examples/openssl-verify.c END
 
-### mbedTLS Example Code
+### Mbed TLS Example Code
 
 INSERT_C_FROM_FILE examples/mbedtls-verify.c END
 
@@ -1717,6 +1716,9 @@ INSERT_X509_FROM_FILE examples/cose-examples/privkey_registrar.txt END
 
 ### MASA Private Key {#masapriv}
 
+This is the private key of the MASA CA ({{cose-example-masa-cert}}).
+In these examples, the MASA uses this key both to issue the Pledge's IDevID certificate and to sign the voucher.
+
 INSERT_PEM_FROM_FILE examples/script-cose-examples/keys/privkey_masa_ca.pem END
 
 INSERT_X509_FROM_FILE examples/cose-examples/privkey_masa_ca.txt END
@@ -1770,6 +1772,7 @@ In this example, the voucher request (PVR) has been signed by the Pledge using t
 and has been sent to the link-local constrained Join Proxy (JP) over CoAPS to JP's join-port. The Join Proxy has the
 link-local address fe80::200:5eff:fe00:5301 in this example, and its join-port happens to
 be the default CoAPS UDP port 5684.
+The Join Proxy relays the DTLS records that carry this request to the Registrar.
 The payload of the request is the COSE-signed PVR, named `signed_pvr` in this example.
 In the request below, it is shown in CBOR diagnostic notation with elided bytes:
 
@@ -1781,7 +1784,6 @@ Uri-Path-Abbrev: 402
 18([h'A10126', {}, h'A11909C5 ... 3839', h'8DDE2C94 ... ED7C'])
 ~~~
 
-When the Join Proxy receives the DTLS handshake messages from the Pledge, it will relay these messages to the Registrar.
 The complete payload `signed_pvr` is shown below as a hexadecimal dump (with lf added):
 
 INSERT_HEX_FROM_FILE examples/cose-examples/pvr.hex END
