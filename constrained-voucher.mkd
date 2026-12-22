@@ -58,8 +58,6 @@ normative:
   RFC8778:
   RFC8949:
   RFC8995:
-  RFC9031: minimal-security
-  RFC9032:
   RFC9052:
   RFC9053:
   RFC9147:
@@ -89,6 +87,8 @@ informative:
   RFC7950:
   RFC8392:
   RFC8990:
+  RFC9031: minimal-security
+  RFC9032:
   RFC9334:
   RFC9483:
   RFC9528:
