@@ -1065,14 +1065,20 @@ To use a Join Proxy, a Pledge needs to discover it. For Pledge discovery of a Jo
 In general, the Pledge may be one or more hops away from the Registrar, where one hop means the Registrar is a direct link-local neighbor of the Pledge.
 The case of one hop away can be considered as a degenerate case, because a Join Proxy is not really needed then.
 
-The degenerate case would be unusual in constrained wireless network deployments, because a Registrar would typically not have a wireless network interface of the type used by constrained devices.
+The degenerate case would be unusual in constrained wireless network deployments, because a Registrar would typically
+not have a wireless network interface of the type used by constrained devices.
 Rather, it would have a high-speed network interface.
-Nevertheless, the situation where the Registrar is one hop away from the Pledge could occur in various cases like wired IoT networks or in wireless constrained networks where the Pledge is in radio range of a 6LoWPAN Border Router (6LBR) ({{RFC6775}}) and the 6LBR happens to host a Registrar.
+Nevertheless, the situation where the Registrar is one hop away from the Pledge could occur in various cases like wired
+IoT networks or in wireless constrained networks where the Pledge is in radio range of a 6LoWPAN Border Router (6LBR)
+{{RFC6775}} and the 6LBR happens to host a Registrar.
 
-In order to support the degenerate case, the Registrar SHOULD announce itself as if it were a Join Proxy -- though it would actually announce its real (stateful) Registrar CoAPS endpoint.
-No actual Join Proxy functionality is then required on the Registrar.
+In order to support the degenerate case, a Registrar SHOULD be discoverable as if it were a Join Proxy.
+On the advertised join-port it would then directly host its Registrar CoAPS endpoint and
+no actual Join Proxy functionality is required on the Registrar.
+The exception case where this requirement can be ignored is when the network has deactivated or disallowed cBRSKI
+on the network link on which the Registrar is present.
 
-That way, a Pledge only needs to discover a Join Proxy, regardless of whether it is one or more than one hop away from a relevant Registrar.
+This way, a Pledge only needs to discover a Join Proxy, regardless of whether it is one or more than one hop away from a relevant Registrar.
 It first discovers the link-local address and the UDP join-port of a Join Proxy.
 The Pledge then follows the cBRSKI procedure of initiating a DTLS connection using the link-local address and join-port of the Join Proxy.
 
@@ -1083,7 +1089,7 @@ Such a decision might depend upon the amount of energy available to the device, 
 The process by which a Pledge discovers the Join Proxy, and how a Join Proxy discovers the location of the Registrar, are the subject of the remainder of this section.
 Further details on both these topics are provided in {{I-D.ietf-anima-constrained-join-proxy}}.
 
-## Discovery Operations by a Pledge
+## Discovery Operations by a Pledge {#discovery-by-pledge}
 
 The Pledge must discover the address/port and optionally the protocol with which to communicate.
 The present document only defines coaps (CoAP over DTLS) as the default protocol for cBRSKI,
@@ -1100,6 +1106,8 @@ Note that identifying the format of the voucher request and the voucher is curre
 It is assumed that all Registrars support all relevant voucher(-request) formats, while the Pledge only supports a single format.
 A Pledge that makes a voucher request to a Registrar that does not support that PVR format will receive a CoAP 4.15
 Unsupported Content-Format status code and the onboarding attempt will fail.
+
+### CoAP Discovery of Join Proxies
 
 Using CoAP discovery, a Pledge can discover a Join Proxy by sending a link-local multicast discovery message to the All CoAP Nodes address FF02::FD.
 Zero, one, or multiple Join Proxies may respond.
@@ -1120,7 +1128,8 @@ the Join Proxy's discovery response as the destination IP address for its subseq
 
 Below, an example shows the Pledge's CoAP request and the Join Proxy's CoAP response.
 The Join Proxy responds from its link-local source address, which is not included in the discovery response payload.
-In this example, the Join Proxy has allocated the dedicated UDP port 8485 for DTLS connections. Traffic on that port from Pledges is used for cBRSKI:
+In this example, the Join Proxy has allocated the dedicated UDP port 8485 for DTLS connections.
+Traffic on that port from Pledges is used for cBRSKI.
 
 ~~~ coap
 GET coap://[ff02::fd]/.well-known/core?brski-jp=*
@@ -1142,13 +1151,11 @@ GET coap://[ff02::fd]/.well-known/core?brski-jp=*
 Uri-Path-Abbrev: 0
 Uri-Query: brski-jp=*
 
-Response from the first Join Proxy:
 2.05 Content
 Content-Format: 40 (application/link-format)
 
 <>;brski-jp=8485
 
-Response from the second Join Proxy:
 2.05 Content
 Content-Format: 40 (application/link-format)
 
@@ -1156,7 +1163,10 @@ Content-Format: 40 (application/link-format)
 ~~~
 
 In the final example, a single Join Proxy host responds with two distinct cBRSKI endpoints.
-The Pledge may now select one of the two CoAP endpoints for initiating its DTLS connection.
+See {{discovery-by-jp}} for more information on when multiple endpoints could be advertised, and
+{{Section 5.3 of I-D.ietf-anima-constrained-join-proxy}} for related Pledge requirements.
+
+The Pledge selects one of the two CoAP endpoints for initiating its DTLS connection.
 
 ~~~ coap
 GET coap://[ff02::fd]/.well-known/core?brski-jp=*
@@ -1185,7 +1195,7 @@ The use of such additional target attributes allows future extensibility of cBRS
 Join Proxies to support (newer) cBRSKI variants that are unknown to them.
 
 
-## Discovery Operations by a Join Proxy
+## Discovery Operations by a Join Proxy {#discovery-by-jp}
 
 A Join Proxy needs to discover a Registrar, either at the moment it needs to relay data (of a Pledge) towards the Registrar, or prior to that moment. For example, it may start Registrar
 discovery as soon as it is requested to be enabled in a Join Proxy role. It may periodically redo this discovery, or periodically or on-demand check that the Registrar is still available
@@ -1278,9 +1288,9 @@ See {{RFC7252}} for details.
 
 ## Use of HTTPS for the BRSKI-MASA Protocol {#masa-https}
 
-At the moment of writing the creation of CoAPS-based MASAs is deemed unrealistic and unnecessary.
-The use of CoAP for the BRSKI-MASA connection is out of scope but can be the subject of another document.
-Some consideration was made to specify CoAP support for consistency with the BRSKI-EST protocol, but:
+During the cBRSKI protocol design it was determined that supporting CoAPS-based MASAs is unnecessary.
+Therefore, the use of CoAP for the BRSKI-MASA connection is out of scope of this document.
+It was considered to specify CoAPS for consistency with the BRSKI-EST protocol, but:
 
 * the Registrar is not expected to be so constrained that it cannot support HTTPS client connections.
 
@@ -1334,7 +1344,7 @@ The security of this protocol depends upon the Pledge identifying itself to the 
 Associated with this certificate is the IDevID private key, known only to the Pledge.
 Disclosure of this private key to an attacker would permit the attacker to impersonate the Pledge towards the Registrar, probably gaining access credentials to that Registrar's network.
 
-If the IDevID private key disclosure is known to the manufacturer, there is little recourse other than recall of the relevant part numbers.
+If the IDevID private key disclosure is known to the manufacturer, there is little recourse other than recall of the relevant products.
 The process for communicating this recall would be within the BRSKI-MASA protocol.
 Neither this specification nor {{RFC8995}} provides for consultation of a Certificate Revocation List (CRL) or Online Certificate Status Protocol (OCSP) by a Registrar when evaluating an IDevID certificate.
 However, the BRSKI-MASA protocol submits the IDevID from the Registrar to the manufacturer's MASA and a manufacturer would have an opportunity to decline to issue a voucher for a device which they believe has become compromised.
@@ -1386,15 +1396,17 @@ The provisional (D)TLS connection formed by the Pledge with the Registrar does n
 This Registrar's identity is validated by the {{RFC8366bis}} voucher that is issued by the MASA, signed with a trust anchor that was built-in to the Pledge.
 
 The Registrar may therefore use any certificate, including a self-signed one.
-The only restrictions on the certificate is that it MUST have EKU bits set as detailed in {{registrar-certificate-requirement-server}} and {{registrar-certificate-requirement-client}}.
+The only restrictions on the certificate is that it must have EKU bits set as detailed in {{registrar-certificate-requirement-server}} and {{registrar-certificate-requirement-client}}.
 
 ## Use of RPK Alternatives to '`proximity-registrar-cert`'
 
 In {{Section 9 of RFC8366bis}} two compact alternative attributes for '`proximity-registrar-cert`' are defined that include an RPK: '`proximity-registrar-pubk`' and '`proximity-registrar-pubk-sha256`'.
 The Pledge can use these attributes in its PVR to identify the Registrar based on its public key only. Since the full certificate of the proximate Registrar is not included, use of these attributes
-by a Pledge implies that a Registrar could insert another certificate with the same public key identity into the RVR. For example, an older or a newer version of its certificate.
-The MASA will not be able to detect such act by the Registrar. But since any certificate the Registrar could insert in this way still encodes its own identity the additional risk
-of using these RPK alternatives is negligible.
+by a Pledge implies that a Registrar could insert another certificate, with the same public key identity, into its RVR.
+For example, an older or a newer version of the certificate that it exposed to the Pledge in the DTLS handshake.
+The MASA will not be able to detect such act by the Registrar.
+But since any certificate the Registrar could insert in this way still encodes its own identity the additional risk
+of using these RPK alternatives to a full certificate is negligible.
 
 When a Registrar sees a PVR that uses one of '`proximity-registrar-pubk`' or '`proximity-registrar-pubk-sha256`' attributes, this implies the Registrar must include the certificate identified by these attributes into its RVR.
 Otherwise, the MASA is unable to verify proximity. This requirement is already implied by the "MUST" requirement in {{registrar-identity}}.
@@ -1441,7 +1453,7 @@ signed with a COSE_Sign1 structure {{RFC9052}} as defined in this document.
 The media type defined here does not have any parameter to indicate whether names are used, or SID integers are used,
 or both can be mixed within a voucher data item.
 In absence of any specific further knowledge about this, a mixed use of SID integers and names MUST be assumed, which
-is equivalent to the `application/yang-data+cbor` media type ({{RFC9254}}) without the optional '`id`' parameter.
+is equivalent to the `application/yang-data+cbor` media type {{RFC9254}} without the optional '`id`' parameter.
 
 Furthermore,
 
@@ -1756,8 +1768,8 @@ INSERT_HEX_FROM_FILE examples/cose-examples/masa_ca.hex END
 ## COSE-signed Pledge Voucher Request (PVR) {#pvr-example}
 
 In this example, the voucher request (PVR) has been signed by the Pledge using the IDevID private key of {{pledgepriv}},
-and has been sent to the link-local constrained Join Proxy (JP) over CoAPS to JP's join port. The Join Proxy has the
-link-local address fe80::200:5eff:fe00:5301 in this example, and its join port happens to
+and has been sent to the link-local constrained Join Proxy (JP) over CoAPS to JP's join-port. The Join Proxy has the
+link-local address fe80::200:5eff:fe00:5301 in this example, and its join-port happens to
 be the default CoAPS UDP port 5684.
 The payload of the request is the COSE-signed PVR, named `signed_pvr` in this example.
 In the request below, it is shown in CBOR diagnostic notation with elided bytes:
