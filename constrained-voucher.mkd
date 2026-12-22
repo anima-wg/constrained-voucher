@@ -281,6 +281,14 @@ described in {{Section 5.1 of RFC8995}}. This may occur via a Join Proxy as desc
 Regardless of the Join Proxy presence or particular mechanism used, the DTLS connection should operate identically.
 The cBRSKI and EST-coaps CoAP requests and responses for onboarding are carried over this DTLS connection.
 
+{{Section 3 of RFC9148}} applies to cBRSKI where it covers DTLS in general or DTLS 1.3, with two exceptions:
+
+* the mandatory cipher suite TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8 is specific to DTLS 1.2, and is replaced by the
+  requirements of {{dtls-ciphersuites}};
+* a Pledge authenticates the Registrar using the voucher ({{Section 5.1 of RFC8995}}), and not using an Implicit Trust Anchor database.
+
+Any text in that section that is specific to DTLS 1.2 does not apply to cBRSKI.
+
 The DTLS requirements for a Registrar in this section also apply to an EST-coaps server {{RFC9148}} that is hosted at a separate endpoint,
 if it is used by devices that were onboarded with cBRSKI.
 
@@ -292,8 +300,7 @@ A Registrar MUST support DTLS 1.3.
 
 ### DTLS 1.3 Cipher Suites and Algorithms {#dtls-ciphersuites}
 
-The DTLS 1.3 requirements of {{Section 3 of RFC9148}} are REQUIRED for a Registrar.
-Note that the DTLS 1.2 requirements of that RFC do not apply to cBRSKI.
+The requirements in this section replace the mandatory cipher suite of {{Section 3 of RFC9148}}.
 
 A Registrar MUST support all of the following:
 
@@ -302,7 +309,7 @@ A Registrar MUST support all of the following:
   ecdsa_secp384r1_sha384 and ed25519,
 * the key exchange groups secp256r1, secp384r1 and x25519.
 
-A Pledge MUST implement at least one of the required cipher suites.
+A Pledge MUST implement at least one of the above cipher suites.
 
 A Pledge uses its IDevID private key both to sign the DTLS handshake (CertificateVerify) and to sign its PVR,
 so that it needs only one signature algorithm implementation.
@@ -1970,6 +1977,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     List only the updates that apply to BRSKI in general in the section on updates to RFC 8995; other requirements are extensions for cBRSKI only.
     Remove the self-signed "placeholder" certificate for a MASA voucher signing key that is not part of a PKIX hierarchy.
     Specify the CoAP response codes for successful requests: 2.04 for POST, 2.05 for GET, and optionally 2.03 for a GET with an ETag Option.
+    Clarify which parts of Section 3 of RFC 9148 apply to cBRSKI.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
