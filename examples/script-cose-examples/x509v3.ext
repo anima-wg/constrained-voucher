@@ -43,7 +43,7 @@ authorityKeyIdentifier=keyid
 # It equals the host name in the MASA URI of the Pledge's IDevID.
 subjectAltName = DNS:masa.stok.example.com
 # Set TLS server (and client) usage for the MASA's TLS endpoint.
-#  see www.openssl.org/docs/man1.1.1/man5/x509v3_config.html
+#  see the OpenSSL manual page x509v3_config(5)
 extendedKeyUsage = critical, serverAuth, clientAuth
 
 [ registrar_ext ]
@@ -53,8 +53,8 @@ basicConstraints=CA:FALSE
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid
 # Set Registrar 'RA' flag along with TLS client/server usage
-#  see draft-ietf-anima-constrained-voucher#section-7.3
-#  see tools.ietf.org/html/rfc6402#section-2.10
-#  see www.openssl.org/docs/man1.1.1/man5/x509v3_config.html
+#  see the Registrar certificate requirements in this document
+#  see RFC 6402, Section 2.10
+#  see the OpenSSL manual page x509v3_config(5)
 extendedKeyUsage = critical,1.3.6.1.5.5.7.3.28, serverAuth, \
                    clientAuth
