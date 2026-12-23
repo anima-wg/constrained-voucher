@@ -169,7 +169,7 @@ Next in {{design-considerations}}, some considerations for the design and implem
 
 The following terms are defined in {{RFC8366bis}}, and are used identically as in that document:
 Artifact, Attribute, Domain, Manufacturer Authorized Signing Authority (MASA), Onboarding, Owner, Pledge,
-Pledge Voucher Request (PVR), Raw Public Key, Registrar, Registrar Voucher Request (RVR), Trust Anchor,
+Pledge Voucher Request (PVR), Raw Public Key, Registrar, Malicious Registrar, Registrar Voucher Request (RVR), Trust Anchor,
 Voucher Data, Voucher Request and Voucher.
 
 The protocol described in this document is referred to as cBRSKI, the constrained version of BRSKI {{RFC8995}}.
@@ -1340,6 +1340,11 @@ Such use of HTTPS by the Pledge is out of scope of this document, but may be spe
 
 # Security Considerations {#security}
 
+The security considerations of BRSKI ({{Section 11 of RFC8995}}), of EST-coaps ({{Section 9 of RFC9148}}),
+of the voucher artifacts ({{Section 11 of RFC8366bis}}) and of the constrained Join Proxy
+({{Section 7 of I-D.ietf-anima-constrained-join-proxy}}) apply to cBRSKI.
+The following sections describe considerations that are specific to cBRSKI, or that differ from those of BRSKI.
+
 ## Duplicate Serial Numbers
 
 If a manufacturer sold products with duplicated serial numbers, that use the same MASA CA as their root of trust, a
@@ -1433,6 +1438,40 @@ of using these RPK alternatives to a full certificate is negligible.
 
 When a Registrar sees a PVR that uses one of '`proximity-registrar-pubk`' or '`proximity-registrar-pubk-sha256`' attributes, this implies the Registrar must include the certificate identified by these attributes into its RVR.
 Otherwise, the MASA is unable to verify proximity. This requirement is already implied by the "MUST" requirement in {{registrar-identity}}.
+
+## Artifacts with an Unsupported Signature Algorithm
+
+A Registrar forwards a PVR or a voucher without verifying its signature, if it does not support the signature algorithm used (see {{VR-COSE}}).
+The Registrar authenticates the Pledge by its IDevID certificate in the DTLS handshake in all cases.
+A Registrar in this situation can however not detect an invalid signature itself, and can only log the artifact as unverified.
+
+## Algorithm Security of a Pledge in Long-Term Storage
+
+A Pledge can be in storage for years before its first onboarding, and its firmware cannot be updated in that period.
+The algorithms that it uses during onboarding therefore need to remain secure until then, as stated in {{VR-COSE}} for the
+voucher signature algorithm.
+The same holds for the SHA-256 hash in the '`proximity-registrar-pubk-sha256`' and '`pinned-domain-pubk-sha256`' attributes,
+which needs to remain resistant to second-preimage attacks.
+{{Section 8 of RFC8366bis}} describes how SHA-256 can be replaced, by defining new attributes.
+A Pledge in storage however continues to use the algorithms that it was manufactured with: there is no mechanism to change these
+before it has been onboarded.
+
+## Enrollment Status Telemetry over the Existing DTLS Connection
+
+A Pledge reports a successful enrollment over the DTLS connection that it authenticated with its IDevID (see {{brski-est-extensions-pledge}}),
+and not over a new connection that is authenticated with its new LDevID, as {{Section 5.9.4 of RFC8995}} recommends.
+The Registrar therefore does not obtain proof that the Pledge is able to use its LDevID.
+Any problem with the LDevID is then only detected when the Pledge first uses it, after onboarding.
+This is an intentional design decision of cBRSKI: the application logic on the Pledge can decide if and when such
+LDevID validation is performed.
+
+## Privacy Considerations {#privacy}
+
+The privacy considerations of {{Section 10 of RFC8995}} apply to cBRSKI.
+Because cBRSKI requires DTLS 1.3, the certificates of the Pledge and of the Registrar are not visible to an on-path observer.
+As in BRSKI, the DTLS connection is provisional at first: a Pledge reveals its IDevID certificate, including its serial number and MASA URI,
+to any party that acts as a Registrar towards it, such as a Registrar of another domain or a Malicious Registrar.
+The unsecured CoAP discovery ({{discovery}}) reveals the presence of a Pledge that is looking for a network to join to its link-local neighbors.
 
 
 # IANA Considerations {#iana}
@@ -1987,6 +2026,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Remove the self-signed "placeholder" certificate for a MASA voucher signing key that is not part of a PKIX hierarchy.
     Specify the CoAP response codes for successful requests: 2.04 for POST, 2.05 for GET, and optionally 2.03 for a GET with an ETag Option.
     Clarify which parts of Section 3 of RFC 9148 apply to cBRSKI.
+    Security Considerations: state which considerations of other documents apply; add sections on artifacts with an unsupported signature algorithm, on the algorithms of a Pledge in storage, on enrollment status reporting, and on privacy.
     Require Registrar support for the post-quantum hybrid key exchange groups X25519MLKEM768 and SecP256r1MLKEM768 in DTLS.
     Clarify that a PVR and a voucher can use different signature algorithms.
     Require a Registrar to support enrollment for LDevID public keys of the key types of its mandatory DTLS signature algorithms.
