@@ -337,19 +337,26 @@ in {{Section 5.1 of RFC8995}}; {{Section 11.5 of RFC8995}} lists possible method
 After the DTLS handshake completes, the Pledge will send a Pledge Voucher Request (PVR).
 Further elements of Pledge authentication may be present in the PVR, as detailed in {{VR-COSE}}.
 
-### DTLS Handshake Fragmentation Considerations {#dtls-fragments}
+### DTLS Datagram Size, Record Size and Fragmentation {#dtls-fragments}
 
-DTLS includes a mechanism to fragment handshake messages. This is described in {{Section 5.5 of RFC9147}}.
-cBRSKI will often be used with a Join Proxy, described in {{joinproxy}}, which relays each DTLS message to the Registrar.
-A stateless Join Proxy will need some additional bytes to wrap each DTLS message inside a Join Proxy UDP message, while the wrapped result needs to fit in the maximum IPv6
-MTU guaranteed on 6LoWPAN {{RFC6282}} networks, which is 1280 bytes.
+cBRSKI will mostly be used with a Join Proxy (see {{joinproxy}}) which relays each UDP datagram with DTLS record(s) between the Pledge and the Registrar.
+A stateless Join Proxy adds some bytes to wrap each UDP datagram payload inside a Join Proxy UDP message,
+which in turn needs to fit into the minimum IPv6 MTU of 1280 bytes - the value guaranteed on 6LoWPAN {{RFC6282}} networks.
+PMTU discovery is not practical for such a relayed connection, because
+an ICMPv6 Packet Too Big message ({{RFC4443}}) for a relayed datagram is sent to the Join Proxy and not seen by
+the Pledge, and PMTU discovery through retransmissions is inefficient for a constrained network.
+The DTLS datagram size is therefore capped in advance to a known-good value for 6LoWPAN constrained networks.
 
-For this reason it is RECOMMENDED that a PMTU of 1024 bytes be assumed for the DTLS handshake and appropriate DTLS fragmentation is used.
-It is unlikely that any ICMPv6 Packet Too Big indications ({{RFC4443}}) will be relayed by the Join Proxy back to the Pledge.
+A Pledge and a Registrar MUST NOT send DTLS record(s) in a UDP datagram that has a payload of more than 1024 bytes.
+This applies to the DTLS handshake, for which the handshake message fragmentation of {{Section 5.5 of RFC9147}} is used
+to stay within this limit, as well as to the subsequent CoAP messages.
+For CoAP Block-wise transfers {{RFC7959}} this means that a block size of at most 512 bytes can be used.
 
-During the operation of the EST-coaps protocol, the CoAP Block-wise transfer mechanism {{RFC7959}} will be automatically used when message sizes exceed the PMTU.
-A Pledge MUST use the DTLS record size limit extension ('`record_size_limit`')
-defined in {{Section 4 of RFC8449}}, with RecordSizeLimit set to a value between 512 and 1024 (inclusive).
+A Pledge that prefers to receive DTLS records of a yet smaller size MAY use the DTLS record size limit extension (record_size_limit)
+defined in {{Section 4 of RFC8449}} to indicate a lower limit.
+A Registrar MUST support this extension.
+The CoAP block size that a Pledge requests from the Registrar MUST be such that a CoAP message with one block fits
+within its previously indicated record size limit.
 
 ## Registrar Server Certificate Requirements {#registrar-certificate-requirement-server}
 
@@ -2026,6 +2033,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Limit the updates to RFC 8995 and RFC 9148 to those that are not cBRSKI-specific.
     Extend Security Considerations, add privacy.
     Register the service name "brski-proxy" for UDP.
+    Limit the size of DTLS datagrams of Pledge and Registrar to 1024 bytes.
     Regenerate examples as one consistent set, with a uniform notation.
     Editorial improvements, clarifications and fixes - including section reorderings.
 
