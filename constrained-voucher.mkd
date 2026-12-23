@@ -98,7 +98,6 @@ informative:
   I-D.ietf-6lo-mesh-link-establishment:
   I-D.ietf-anima-masa-considerations:
   I-D.ietf-anima-brski-discovery:
-  BRSKI-PRM: I-D.ietf-anima-brski-prm
   I-D.ietf-cose-cbor-encoded-cert:
   I-D.ietf-lake-authz:
   COSE-registry:
@@ -1543,25 +1542,17 @@ and renaming the column "URI" to "Path Segment".
 
 The new "Short Path Segment" entry denotes a shorter alternative to Path Segment for the resource that can be used by a client
 in a CoAP request on a well-known BRSKI resource.
-A value "N/A" can be registered to denote that there is no short path segment defined.
-The entries that were registered by {{BRSKI-PRM}} get the value "N/A" and are otherwise unchanged.
+The value "N/A" denotes that there is no short path segment defined.
+It is the default value, which applies to any existing or future entry for which no short path segment is registered.
 
-The contents of the registry with these changes applied are as follows:
+The existing entries of the registry that are changed are shown in the below table.
 
 | Path Segment    | Short Path Segment | Description                                                  | Reference
 `requestvoucher`  | `rv`               | Request voucher: Pledge to Registrar, and Registrar to MASA  | [RFC8995], \[This RFC\]
 `voucher_status`  | `vs`               | Voucher status telemetry: Pledge to Registrar                | [RFC8995], \[This RFC\]
 `requestauditlog` | `N/A`              | Request audit log: Registrar to MASA                         | [RFC8995]
 `enrollstatus`    | `es`               | Enrollment status telemetry: Pledge to Registrar             | [RFC8995], \[This RFC\]
-`requestenroll`   | `N/A`              | Supply PER to registrar                                      | {{BRSKI-PRM}}
-`wrappedcacerts`  | `N/A`              | Obtain wrapped CA certificates                               | {{BRSKI-PRM}}
-`tpvr`            | `N/A`              | Trigger Pledge Voucher-Request                               | {{BRSKI-PRM}}
-`tper`            | `N/A`              | Trigger Pledge Enroll-Request                                | {{BRSKI-PRM}}
-`svr`             | `N/A`              | Supply voucher to pledge                                     | {{BRSKI-PRM}}
-`scac`            | `N/A`              | Supply CA certificates to pledge                             | {{BRSKI-PRM}}
-`ser`             | `N/A`              | Supply Enroll-Response to pledge                             | {{BRSKI-PRM}}
-`qps`             | `N/A`              | Query pledge status                                          | {{BRSKI-PRM}}
-{: #brski-wellknown-uri-registry title='Update of the IANA BRSKI Well-Known URIs Registry'}
+{: #brski-wellknown-uri-registry title='Changed Entries of the IANA BRSKI Well-Known URIs Registry'}
 
 ## Structured Syntax Suffixes Registry
 
@@ -2009,7 +2000,6 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Detail which parts of Section 3 of RFC 9148 apply.
     Limit the updates to RFC 8995 and RFC 9148 to those that are not cBRSKI-specific.
     Extend Security Considerations, add privacy.
-    Add the BRSKI-PRM entries to the BRSKI Well-Known URIs registry table.
     Regenerate examples as one consistent set, with a uniform notation.
     Editorial improvements, clarifications and fixes - including section reorderings.
 
