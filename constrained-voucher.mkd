@@ -2001,36 +2001,17 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
 {:numbered="false"}
 
 -33:
-    Remove the Raw Public Key (RPK) variant for Pledges without PKIX certificate support, including the RFC 7250 DTLS handshake.
-    Make the Registrar's public key the default method to identify the Registrar in a PVR.
-    Remove the appendix with Pledge device class profiles.
-    Replace the optimized Pledge enrollment procedure by regular EST-coaps enrollment, with a mandatory CA certificates request (`/crts`) and general failure handling.
-    MASA pinning policy: prefer pinning the Registrar's public key, or its hash, in a nonced voucher.
-    Move EST-coaps procedures after onboarding (renewal, re-enrollment) out of scope.
-    Use only the multipart Content-Format (62) for the `/crts` resource in cBRSKI.
-    Use only the well-known URI paths: remove the appendix on Pledge discovery of Registrar resources, and the registrations of resource types (`rt`).
-    Recommend the CoAP Uri-Path-Abbrev Option for a Pledge, and use it in the examples.
-    Require DTLS 1.3 between Pledge and Registrar: remove DTLS 1.2 support and the cipher suite TLS_AES_128_CCM_8_SHA256.
-    Require TLS 1.3 or newer between Registrar and MASA.
-    Crypto agility: define the COSE signature algorithms that a Registrar supports, including ESP384, HSS-LMS and ML-DSA-44; a Registrar does not reject artifacts with other algorithms.
-    Require Registrar support for secp384r1 in DTLS.
-    Clarify which value is hashed for the '`pinned-domain-pubk-sha256`' and '`proximity-registrar-pubk-sha256`' attributes.
-    Regenerate the examples: new certificates, one consistent set of PVR, RVR and voucher, and a voucher that pins the hash of the Registrar's public key.
-    Explain the contents of the '`x5bag`' in the RVR example.
-    Use one uniform notation for the CoAP and HTTP message examples; show payloads in CBOR diagnostic notation.
-    Write elided bytes inside the byte string literal, as in h'A119 ... 3839'; define this notation in the Terminology section.
-    Specify which certificates the Pledge sends in the DTLS handshake: its IDevID and intermediate CA certificates, not the root CA certificate.
-    The Pledge reports a successful enrollment (`/es`) over the existing DTLS connection, without a new handshake.
-    Use of the COSE-signed voucher format with HTTPS between Pledge and Registrar is now out of scope.
-    List only the updates that apply to BRSKI in general in the section on updates to RFC 8995; other requirements are extensions for cBRSKI only.
-    Remove the self-signed "placeholder" certificate for a MASA voucher signing key that is not part of a PKIX hierarchy.
-    Specify the CoAP response codes for successful requests: 2.04 for POST, 2.05 for GET, and optionally 2.03 for a GET with an ETag Option.
-    Clarify which parts of Section 3 of RFC 9148 apply to cBRSKI.
-    Security Considerations: state which considerations of other documents apply; add sections on artifacts with an unsupported signature algorithm, on the algorithms of a Pledge in storage, on enrollment status reporting, and on privacy.
-    Require Registrar support for the post-quantum hybrid key exchange groups X25519MLKEM768 and SecP256r1MLKEM768 in DTLS.
-    Clarify that a PVR and a voucher can use different signature algorithms.
-    Require a Registrar to support enrollment for LDevID public keys of the key types of its mandatory DTLS signature algorithms.
-    State that the algorithms that a Pledge uses in DTLS are selected by its manufacturer, and that a Registrar is expected to support what the Pledges of its domain need.
+    Streamline cBRSKI by removing options: RPK for Pledges without PKIX, device class profiles, discovery of resources/paths,
+    (D)TLS 1.2, custom EST-coaps enrollment, /crts payload options, HTTPS use by a Pledge.
+    Let Registrar's public key or its hash be the default to identify it in a PVR or when pinned.
+    Crypto agility: algorithms of Pledge/MASA are selected by the manufacturer, while a Registrar algorithm support is defined, including post-quantum.
+    Specify CoAP response codes for successful requests.
+    Detail which parts of Section 3 of RFC 9148 apply.
+    Limit the updates to RFC 8995 and RFC 9148 to those that are not cBRSKI-specific.
+    Extend Security Considerations, add privacy.
+    Add the BRSKI-PRM entries to the BRSKI Well-Known URIs registry table.
+    Regenerate examples as one consistent set, with a uniform notation.
+    Editorial improvements, clarifications and fixes - including section reorderings.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
