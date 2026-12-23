@@ -1258,7 +1258,7 @@ GRASP supports mesh networks, and can also be used over unencrypted Wi-Fi.
 Details of GRASP discovery of constrained Join Proxies are out of scope of this document and may be defined in
 future work.
 
-## IP networks using mDNS
+## IP networks using mDNS {#discovery-mdns}
 
 {{RFC8995}} defines a mechanism for the Pledge to discover a Join Proxy by sending mDNS {{RFC6762}} queries.
 This mechanism can be used on any IP network which does not have another recommended mechanism.
@@ -1271,6 +1271,7 @@ future work.
 A Pledge uses an mDNS PTR query for the name "`_brski-proxy._udp.local.`" to discover link-local constrained Join Proxies.
 The label "`_udp`" here indicates a query for cBRSKI constrained Join Proxies, as opposed to "`_tcp`" defined in {{RFC8995}}
 which is for discovering BRSKI Proxies.
+The service name "brski-proxy" is registered for UDP in {{iana-service-name}}.
 
 ## Thread Networks using Mesh Link Establishment (MLE)
 
@@ -1592,6 +1593,24 @@ This section registers the "+cose" suffix in the "Structured Syntax Suffixes" IA
     Author/Change controller:
       IETF ANIMA Working Group (anima@ietf.org).
       IESG has change control over this registration.
+
+## Service Name and Transport Protocol Port Number Registry {#iana-service-name}
+
+This section registers the service name "brski-proxy" for the transport protocol UDP in the
+"Service Name and Transport Protocol Port Number Registry".
+The existing registration of this service name for TCP only was made by {{RFC8995}} and remains unchanged.
+The UDP-based service name is used for discovering a constrained Join Proxy using mDNS (see {{discovery-mdns}}).
+
+    Service Name:           brski-proxy
+    Transport Protocol(s):  udp
+    Assignee:               IESG <iesg@ietf.org>
+    Contact:                IETF Chair <chair@ietf.org>
+    Description:            The Bootstrapping Remote Secure Key
+                            Infrastructure Proxy, for Constrained
+                            BRSKI (cBRSKI) using CoAP over DTLS
+    Reference:              [This RFC]
+    Port Number:            N/A
+    Assignment Notes:       Defined TXT keys: None
 
 
 --- back
@@ -2006,6 +2025,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Detail which parts of Section 3 of RFC 9148 apply.
     Limit the updates to RFC 8995 and RFC 9148 to those that are not cBRSKI-specific.
     Extend Security Considerations, add privacy.
+    Register the service name "brski-proxy" for UDP.
     Regenerate examples as one consistent set, with a uniform notation.
     Editorial improvements, clarifications and fixes - including section reorderings.
 
