@@ -620,9 +620,9 @@ Knowing the overall progress of the data transfer may be helpful in certain case
 ## Registrar Extensions {#brski-extensions-registrar}
 
 Before a Registrar forwards a COSE-signed voucher from MASA to the Pledge, it MUST remove any '`x5bag`' or '`x5chain`'
-unprotected COSE header attributes (which are defined in {{RFC9360}}).
-The contents of these unprotected attributes are solely for validation/logging use by the Registrar.
-Removing these attributes reduces the voucher size on the constrained network path to the Pledge.
+unprotected COSE header parameters (which are defined in {{RFC9360}}).
+The contents of these unprotected header parameters are solely for validation/logging use by the Registrar.
+Removing these header parameters reduces the voucher size on the constrained network path to the Pledge.
 
 Content-format 287 (`application/pkix-cert`) MUST be supported by the Registrar as a response payload for the `/sen` and `/sren` resources.
 
@@ -712,7 +712,7 @@ The arrows in the figure indicate the issuing of a certificate, i.e. the owner o
 
 When the Registrar is using a COSE-signed RVR, the COSE_Sign1 object contains a protected and an unprotected header.
 The Registrar MUST place all the certificates needed by MASA to validate the signature chain for its RVR in an
- '`x5bag`' attribute in either the protected or the unprotected header as defined in {{Section 2 of RFC9360}}.
+ '`x5bag`' header parameter in either the protected or the unprotected header as defined in {{Section 2 of RFC9360}}.
 
 ## MASA Pinning Policy {#masa-pinning-policy}
 
@@ -1005,7 +1005,7 @@ key is already known to the Pledge. Still, where needed the MASA MAY use
 a '`kid`' parameter in the voucher response to help the Pledge identify the right MASA public key
 to verify against. This can occur for example if a Pledge stores multiple MASA public keys or trust anchors.
 
-The MASA SHOULD NOT include an '`x5bag`' or '`x5chain`' attribute in the protected header of the voucher, because
+The MASA SHOULD NOT include an '`x5bag`' or '`x5chain`' header parameter in the protected header of the voucher, because
 normally a Pledge already stores the required public key for validation of the signed voucher.
 The exception case is if the MASA knows that the Pledge doesn't pre-store the MASA's public key used for signing, and thus the MASA needs to provide
 a certificate or certificate chain that will enable linking the signing identity to a pre-stored Trust Anchor (CA) in the Pledge.
@@ -1017,28 +1017,28 @@ only pre-stores a manufacturer (root) CA certificate as a Trust Anchor, which is
 then a certificate chain needs to be included with the voucher in order for the Pledge to validate the MASA's signature
 by validating the chain up to this Trust Anchor.
 In BRSKI CMS signed vouchers {{RFC8995}}, the CMS structure has a place for such a certificate chain.
-In cBRSKI COSE-signed vouchers, the '`x5bag`' attribute {{RFC9360}} placed in the
-COSE protected header parameters is used to contain the needed certificates for the Pledge to form the chain.
+In cBRSKI COSE-signed vouchers, the '`x5bag`' header parameter {{RFC9360}} placed in the
+COSE protected header is used to contain the needed certificates for the Pledge to form the chain.
 
 To signal the complete chain of the MASA's signing identity to the Registrar, the MASA MUST include the complete
-chain of signing certificates in the '`x5bag`' attribute in the COSE header of the voucher.
+chain of signing certificates in the '`x5bag`' header parameter in the COSE header of the voucher.
 This allows the Registrar to optionally validate the voucher (see {{reg-optional-validation}}) before forwarding it to
 the Pledge, or to validate the voucher for logging purposes.
 There is no voucher size impact of including this certificate chain in an unprotected '`x5bag`' COSE header parameter for
-transport over a constrained network, because the Registrar will remove this unprotected attribute prior to forwarding the voucher
+transport over a constrained network, because the Registrar will remove this unprotected header parameter prior to forwarding the voucher
 response to the Pledge, as defined in {{brski-extensions-registrar}}.
-There is a severe voucher size impact only in case the MASA would decide to include an '`x5bag`' attribute in the
+There is a severe voucher size impact only in case the MASA would decide to include an '`x5bag`' header parameter in the
 COSE protected header of the voucher; such decision is already not recommended by the second paragraph above.
 
-Note that the same COSE header attribute should not be present in both the protected and the unprotected header,
-per {{Section 3 of RFC9052}}, and if it is present in both, the unprotected attribute is ignored.
+Note that the same COSE header parameter should not be present in both the protected and the unprotected header,
+per {{Section 3 of RFC9052}}, and if it is present in both, the unprotected header parameter is ignored.
 
 cBRSKI does not support signing the voucher with a key for which there is no corresponding
 certificate at all.
 
 Below, an example is shown of a COSE-signed voucher as created by MASA.
-This example shows the common case where a protected '`x5bag`' (32) attribute is not used, while an unprotected
-'`x5bag`' (32) attribute is used to communicate the MASA's signature certificate chain to the Registrar.
+This example shows the common case where a protected '`x5bag`' (32) header parameter is not used, while an unprotected
+'`x5bag`' (32) header parameter is used to communicate the MASA's signature certificate chain to the Registrar.
 The bag contains two certificates in this example. One of these is the identity of the signer of the
 COSE_Sign1 object, whose signature is stored as the last CBOR array element in the below example.
 
@@ -1899,7 +1899,7 @@ The representation of `signed_rvr` in CBOR diagnostic notation (without elided b
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/rvr.txt END
 
-The unprotected COSE header contains an '`x5bag`' attribute (key 32) with three certificates:
+The unprotected COSE header contains an '`x5bag`' header parameter (label 32) with three certificates:
 
 * the Registrar certificate ({{cosesign-registrar-cert}}), whose private key signed the RVR,
 
@@ -1937,10 +1937,10 @@ The representation of `signed_voucher_masa` in CBOR diagnostic notation (without
 
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher-masa.txt END
 
-The unprotected COSE header contains an '`x5bag`' attribute (key 32) with the MASA's signing certificate,
+The unprotected COSE header contains an '`x5bag`' header parameter (label 32) with the MASA's signing certificate,
 as required by {{sign-voucher-masa}}. This is the certificate shown in {{cose-example-masa-cert}}.
 
-Before it forwards the voucher, the Registrar removes this unprotected header attribute ({{brski-extensions-registrar}}).
+Before it forwards the voucher, the Registrar removes this unprotected header parameter ({{brski-extensions-registrar}}).
 This reduces the size of the voucher from 686 to 171 bytes.
 It does not affect the signature, because the signature does not cover the unprotected header.
 The Registrar then returns the voucher to the Pledge. The payload of the response is the COSE-signed voucher,
