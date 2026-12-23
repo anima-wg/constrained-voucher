@@ -66,6 +66,7 @@ normative:
   RFC9525:
   RFC9864:
   RFC9964:
+  RFC10024:
   RFC8366bis: I-D.ietf-anima-rfc8366bis
   I-D.ietf-anima-constrained-join-proxy:
   I-D.ietf-core-uri-path-abbrev:
@@ -177,7 +178,7 @@ The following terms from {{RFC8995}} are used identically as in that document:
 Domain CA, enrollment, IDevID, Join Proxy, LDevID, manufacturer, nonced, nonceless, PKIX.
 
 The following terms from {{RFC7030}} are used identically as in that document:
-Explicit Trust Anchor (TA), Explicit TA database, Third-party TA.
+Explicit Trust Anchor (TA), Explicit TA database, Implicit TA, Implicit TA database, Third-party TA.
 
 The following terms from {{RFC7252}} are used identically as in that document:
 Confirmable (CON), Acknowledgement (ACK), Endpoint, Client, Server, Piggybacked Response, resource, Resource Discovery, Content-Format.
@@ -285,12 +286,11 @@ The cBRSKI and EST-coaps CoAP requests and responses for onboarding are carried 
 
 * the mandatory cipher suite TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8 is specific to DTLS 1.2, and is replaced by the
   requirements of {{dtls-ciphersuites}};
-* a Pledge authenticates the Registrar using the voucher ({{Section 5.1 of RFC8995}}), and not using an Implicit Trust Anchor database.
+* a Pledge authenticates the Registrar using the voucher ({{Section 5.1 of RFC8995}}), and not using an Implicit TA database.
 
-Any text in that section that is specific to DTLS 1.2 does not apply to cBRSKI.
-
-The DTLS requirements for a Registrar in this section also apply to an EST-coaps server {{RFC9148}} that is hosted at a separate endpoint,
-if it is used by devices that were onboarded with cBRSKI.
+All the DTLS requirements in {{brski-est-dtls}} and its subsection that apply to a Registrar also apply to an
+EST-coaps server {{RFC9148}} that is hosted at a separate endpoint,
+if this server is used by devices that were onboarded with cBRSKI.
 
 ### DTLS Version {#dtls-version}
 
@@ -301,19 +301,23 @@ A Registrar MUST support DTLS 1.3.
 ### DTLS 1.3 Cipher Suites and Algorithms {#dtls-ciphersuites}
 
 The requirements in this section replace the mandatory cipher suite of {{Section 3 of RFC9148}}.
-
 A Registrar MUST support all of the following:
 
 * the cipher suites TLS_AES_128_GCM_SHA256 and TLS_AES_128_CCM_SHA256,
-* the digital signature algorithms that are mandatory in {{Section 9.1 of RFC9846}}, and in addition
-  ecdsa_secp384r1_sha384 and ed25519,
-* the key exchange groups secp256r1, secp384r1 and x25519.
+* the digital signature algorithms that are mandatory in {{Section 9.1 of RFC9846}},
+* the digital signature algorithms ecdsa_secp384r1_sha384 and ed25519,
+* the key exchange groups secp256r1, secp384r1 and x25519,
+* the post-quantum hybrid key exchange groups X25519MLKEM768 and SecP256r1MLKEM768 {{RFC10024}}.
 
 A Pledge MUST implement at least one of the above cipher suites.
 
 A Pledge uses its IDevID private key both to sign the DTLS handshake (CertificateVerify) and to sign its PVR,
 so that it needs only one signature algorithm implementation.
 The set of digital signature algorithms above enables Pledges with different types of IDevID keys to authenticate.
+
+The cipher suite, digital signature algorithm and key exchange group that a Pledge uses are selected by its manufacturer.
+A Registrar is expected to support anything beyond the requirements above that is needed for the Pledges that its domain intends to onboard.
+This includes the use of a Registrar certificate and of domain CA certificates with signature algorithms that these Pledges can verify.
 
 ### DTLS Client Certificates: IDevID authentication {#idevid-auth}
 
@@ -535,6 +539,10 @@ A Pledge SHOULD NOT perform the optional EST-coaps "CSR attributes request" (`/a
 One or more Subject Distinguished Name fields MUST be included in the CSR.
 If the Pledge has no specific information on what attributes/fields are desired in the CSR, which is the common case, it MUST use the Subject Distinguished Name fields from its IDevID unmodified.
 Note that a Pledge MAY receive such specific information via the voucher data (encoded in a vendor-specific way, or as defined by a future specification) or via some other, out-of-band means.
+
+A Pledge typically generates the key pair for its LDevID with the same key type as its IDevID.
+A Registrar MUST therefore support the enrollment of LDevID public keys of the key types that correspond to the digital
+signature algorithms of {{dtls-ciphersuites}}.
 
 After the Pledge has validated the voucher, it enrolls using EST-coaps over the same DTLS connection, in the following steps:
 
@@ -845,7 +853,8 @@ This is the CBOR object that carries the body, the signature, and the meta-infor
 It is used when only one signature is used on the body.
 
 The signature algorithm of a PVR and of a voucher is selected by the manufacturer, which controls both the Pledge and the MASA.
-A Pledge is expected to support only a single algorithm.
+A Pledge is expected to support only a single algorithm for each.
+A PVR is signed with the Pledge's IDevID private key and a voucher with a key of the MASA, so the two can use different algorithms.
 
 To enable the use of new algorithms without changes to this protocol, a Registrar MUST support the verification of COSE_Sign1 signatures
 that use the following algorithms:
@@ -1978,6 +1987,10 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Remove the self-signed "placeholder" certificate for a MASA voucher signing key that is not part of a PKIX hierarchy.
     Specify the CoAP response codes for successful requests: 2.04 for POST, 2.05 for GET, and optionally 2.03 for a GET with an ETag Option.
     Clarify which parts of Section 3 of RFC 9148 apply to cBRSKI.
+    Require Registrar support for the post-quantum hybrid key exchange groups X25519MLKEM768 and SecP256r1MLKEM768 in DTLS.
+    Clarify that a PVR and a voucher can use different signature algorithms.
+    Require a Registrar to support enrollment for LDevID public keys of the key types of its mandatory DTLS signature algorithms.
+    State that the algorithms that a Pledge uses in DTLS are selected by its manufacturer, and that a Registrar is expected to support what the Pledges of its domain need.
 
 -32:
     Update cBRSKI variations discovery example to latest encoding in the BRSKI discovery draft (#359).
