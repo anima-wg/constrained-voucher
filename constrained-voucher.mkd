@@ -1671,16 +1671,6 @@ The handling of certificates usually includes the checking of a certificate chai
 
 A library can be used to construct a (D)TLS connection. Not all libraries support DTLS 1.3, which cBRSKI requires: this needs to be checked when selecting a library. It is useful to realize that differences between (D)TLS implementations will occur due to the differences in the certificate checks supported by the library. On top of that, checks between client and server certificates enforced by (D)TLS are not always helpful for a BRSKI implementation. For example, the certificates of Pledge and Registrar are usually not related when the BRSKI protocol is started. It must be verified that checks on the relation between client and server certificates do not hamper a successful DTLS connection establishment.
 
-### OpenSSL Example Code
-
-From OpenSSL's apps/verify.c :
-
-INSERT_C_FROM_FILE examples/openssl-verify.c END
-
-### Mbed TLS Example Code
-
-INSERT_C_FROM_FILE examples/mbedtls-verify.c END
-
 ## Generating Certificates with OpenSSL {#appendix-gencerts}
 
 This informative appendix shows example Bash shell scripts to generate test PKIX certificates for the Pledge IDevID, the Registrar and the MASA.
