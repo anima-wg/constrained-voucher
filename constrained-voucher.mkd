@@ -95,6 +95,7 @@ informative:
   RFC9528:
   RFC9595:
   RFC9597:
+  RFC9794:
   I-D.ietf-6lo-mesh-link-establishment:
   I-D.ietf-anima-masa-considerations:
   I-D.ietf-anima-brski-discovery:
@@ -1466,7 +1467,7 @@ A Registrar forwards a PVR or a voucher without verifying its signature, if it d
 The Registrar authenticates the Pledge by its IDevID certificate in the DTLS handshake in all cases.
 A Registrar in this situation can however not detect an invalid signature itself, and can only log the artifact as unverified.
 
-## Algorithm Security of a Pledge in Long-Term Storage
+## Algorithm Security of a Pledge in Long-Term Storage {#pledge-storage}
 
 A Pledge can be in storage for years before its first onboarding, and its firmware cannot be updated in that period.
 The algorithms that it uses during onboarding therefore need to remain secure until then, as stated in {{VR-COSE}} for the
@@ -1476,6 +1477,25 @@ which needs to remain resistant to second-preimage attacks.
 {{Section 8 of RFC8366bis}} describes how SHA-256 can be replaced, by defining new attributes.
 A Pledge in storage however continues to use the algorithms that it was manufactured with: there is no mechanism to change these
 before it has been onboarded.
+
+## Post-Quantum Cryptography {#security-pqc}
+
+This document does not require a Pledge and MASA to use post-quantum algorithms: this choice is made
+by the manufacturer.
+To enable that choice, a Registrar is required to support hybrid post-quantum key exchange groups in the DTLS
+handshake ({{dtls-ciphersuites}}), and the verification of PVR and voucher signatures that use HSS-LMS or
+ML-DSA-44 ({{VR-COSE}}).
+
+A DTLS handshake that uses a traditional key exchange group can be recorded, and decrypted once a cryptographically
+relevant quantum computer (CRQC, {{RFC9794}}) exists.
+For cBRSKI, this reveals the identities of the Pledge and of the domain ({{privacy}}).
+A hybrid key exchange group protects against this.
+
+A signature, in contrast, only needs to be secure at the time that it is verified.
+Traditional signature algorithms and certificates therefore remain usable until a CRQC exists, but a Pledge in storage
+cannot change its algorithms or its IDevID (see {{pledge-storage}}).
+This document does not require a Registrar to support post-quantum signature algorithms in the DTLS handshake.
+Post-quantum signatures are in the order of kilobytes each, which is costly on constrained networks.
 
 ## Enrollment Status Telemetry over the Existing DTLS Connection
 
@@ -2045,7 +2065,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
     Specify CoAP response codes for successful requests.
     Detail which parts of Section 3 of RFC 9148 apply.
     Limit the updates to RFC 8995 and RFC 9148 to those that are not cBRSKI-specific.
-    Extend Security Considerations, add privacy.
+    Extend Security Considerations, add privacy and post-quantum cryptography.
     Register the service name "brski-proxy" for UDP.
     Limit the size of DTLS datagrams of Pledge and Registrar to 1024 bytes.
     Regenerate examples as one consistent set, with a uniform notation.
