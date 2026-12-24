@@ -253,8 +253,6 @@ This document Updates {{RFC8995}} with the following requirements, which apply t
 * a Pledge omits the TLS Server Name Indicator (SNI) when it connects to a Registrar, and a Registrar ignores any SNI that it
   receives from a Pledge ({{sni}}),
 
-* a Registrar and a MASA use TLS version 1.3 or newer for the BRSKI-MASA connection ({{sni-masa}}),
-
 * a Registrar includes the SNI when it connects to a MASA, and does DNS-ID checks on the MASA's certificate ({{sni-masa}}),
 
 * the certificate that the Registrar uses as a TLS client towards a MASA must have the EKU id-kp-clientAuth, if it includes
@@ -641,7 +639,7 @@ This section describes the cBRSKI extensions to and clarifications of the BRSKI-
 ## Protocol and Formats {#brski-masa-protocol-format}
 
 {{Section 5.4 of RFC8995}} describes a connection between the Registrar and the MASA as being a normal TLS connection using HTTPS.
-This document does not change that except for the TLS 1.3 requirement in {{sni-masa}}.
+This document does not change that: the TLS version requirements of {{Section 5.4 of RFC8995}} remain applicable to this connection.
 
 The MASA only needs to support artifact formats for which it has constructed Pledges that use that format.
 
@@ -660,7 +658,7 @@ The use of CoAP for the BRSKI-MASA connection is out of scope of this document: 
 If the PVR contains a proximity assertion, the Registrar MUST propagate this assertion into the RVR by including the '`assertion`' attribute with the value "proximity".
 This conforms to the example in {{Section 3.3 of RFC8995}} of carrying the assertion forward.
 
-## MASA TLS Version and Server Name Indicator (SNI) {#sni-masa}
+## MASA and the Server Name Indicator (SNI) {#sni-masa}
 
 A TLS/HTTPS connection is established between the Registrar and MASA.
 
@@ -669,8 +667,6 @@ A MASA that supports unconstrained voucher formats can be configured to support 
 However, there is no requirement that a single MASA be used to handle both constrained and unconstrained voucher requests:
 the choice of MASA is determined by the MASA URI extension ({{Section 2.3.2 of RFC8995}}) contained in the IDevID, so it can be
 determined by the manufacturer.
-
-This document changes the required TLS version: the Registrar and the MASA MUST use TLS version 1.3 {{RFC9846}} or newer for this connection.
 
 The Registrar MUST do DNS-ID checks ({{RFC9525}}) on the contents of the certificate provided by the MASA during the
 TLS handshake.
@@ -2038,7 +2034,7 @@ The team includes the authors and: <contact initials="A." surname="Schellenbaum"
 
 -33:
     Streamline cBRSKI by removing options: RPK for Pledges without PKIX, device class profiles, discovery of resources/paths,
-    (D)TLS 1.2, custom EST-coaps enrollment, /crts payload options, HTTPS use by a Pledge.
+    DTLS 1.2, custom EST-coaps enrollment, /crts payload options, HTTPS use by a Pledge.
     Let Registrar's public key or its hash be the default to identify it in a PVR or when pinned.
     Crypto agility: algorithms of Pledge/MASA are selected by the manufacturer, while a Registrar algorithm support is defined, including post-quantum.
     Specify CoAP response codes for successful requests.
