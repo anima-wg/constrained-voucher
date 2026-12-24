@@ -1,10 +1,10 @@
 {
  "ietf-voucher-request:voucher": {
-    "assertion":     2, 
-    "created-on":    "2022-12-05T19:19:19.536Z", 
-    "nonce":         h'831D5198A6CA2C7F', 
-    "idevid-issuer": h'04183016 ... 1736C3E0', 
-    "serial-number": "JADA123456789", 
-    "prior-signed-voucher-request": h'A11909 ... 373839'
+    "assertion":     2,
+    "created-on":    "2026-12-24T22:55:17.769Z",
+    "nonce":         h'2B850694D5A49318',
+    "idevid-issuer": h'04183016 ... A8D666A6',
+    "serial-number": "JADA123456789",
+    "prior-signed-voucher-request": h'D28443A1 ... 2B487189'
  }
 }
