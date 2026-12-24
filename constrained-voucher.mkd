@@ -926,7 +926,7 @@ certificate of the domain CA that issued it, and the Pledge's IDevID certificate
 ~~~~ cbor-diag
 18(                    / tag for COSE_Sign1                      /
  [
-   h'A2012618 ... D046', / protected COSE header, see below      /
+   h'A2012618 ... D26F', / protected COSE header, see below      /
    {},                 / unprotected COSE header                 /
    h'A178 ... 7FED',   / RVR payload wrapped in CBOR byte string /
    h'E1B7 ... 2925'    / RVR binary Sign1 signature              /
@@ -940,9 +940,9 @@ The protected COSE header is a CBOR byte string. The map that is encoded in it i
 {
   1: -7,                              / alg: ES256            /
   32: [                               / x5bag                 /
-    h'308202 ... A8C6',               / Registrar certificate /
+    h'308202 ... AC26',               / Registrar certificate /
     h'308202 ... 2C39',               / domain CA certificate /
-    h'308201 ... D046'                / Pledge IDevID cert    /
+    h'308201 ... D26F'                / Pledge IDevID cert    /
   ]
 }
 ~~~~
@@ -1300,8 +1300,9 @@ The service name "brski-proxy" is registered for UDP in {{iana-service-name}}.
 
 ## Thread Networks using Mesh Link Establishment (MLE)
 
-Thread {{Thread}} is a wireless mesh network protocol based on 6LoWPAN {{RFC6282}} and other IETF protocols. In Thread, a new device
-discovers potential Thread networks and Thread nodes to join by using the Mesh Link Establishment (MLE) {{I-D.ietf-6lo-mesh-link-establishment}} protocol.
+Thread {{Thread}} is a wireless mesh network protocol based on 6LoWPAN {{RFC6282}} and other IETF protocols.
+In Thread, a new device discovers potential Thread networks and Thread nodes to join by using the
+Mesh Link Establishment (MLE) {{I-D.ietf-6lo-mesh-link-establishment}} protocol.
 MLE uses the UDP port number 19788.
 
 The new device sends discovery requests on different IEEE 802.15.4 radio channels, to which Thread nodes
@@ -1316,8 +1317,15 @@ This link is not yet secured at the radio/MAC link layer: link-layer security wi
 approved by the commissioning application to join the Thread network, and it gets provisioned with
 network access credentials.
 
-A Thread node that is capable to act as a Join Proxy will only enable this role if the network-wide configuration data
-indicates that new device commissioning is allowed.
+The new device could, by reusing the existing MLE mechanism and DTLS/UDP based access via the Join Proxy in Thread,
+in principle onboard using cBRSKI and obtain an operational certificate that allows it to securely join the mesh
+network.
+
+Note that any Thread node capable to act as a Join Proxy will only enable this role if the network-wide
+configuration data indicates that new device commissioning is allowed.
+This allows a network administrator to limit the time periods when new device onboarding is enabled,
+which in turn limits the presence of unauthenticated relayed (DTLS) packets on the mesh network to these time periods
+only.
 
 # Design and Implementation Considerations {#design-considerations}
 
@@ -1903,7 +1911,7 @@ POST coaps://[fe80::200:5eff:fe00:5301]/.well-known/brski/rv
 Content-Format: 836 (application/voucher+cose)
 Uri-Path-Abbrev: 402
 
-18([h'A10126', {}, h'A11909C5 ... 3839', h'46882AA5 ... 04CB'])
+18([h'A10126', {}, h'A11909C5 ... 3839', h'C3915A06 ... 7189'])
 ~~~
 
 The complete payload `signed_pvr` is shown below as a hexadecimal dump (with lf added):
@@ -1938,8 +1946,8 @@ Host: masa.stok.example.com
 Content-Type: application/voucher+cose
 Accept: application/voucher+cose
 
-18([h'A2012618 ... D046', {},
-    h'A11909C5 ... 3839', h'81321F76 ... AA08'])
+18([h'A2012618 ... D26F', {},
+    h'A11909C5 ... 3839', h'DEB7E080 ... 0930'])
 ~~~
 
 The complete content `signed_rvr` is shown below as a hexadecimal dump (with lf added):
@@ -1954,8 +1962,8 @@ The protected COSE header, the first element of the array, is a CBOR byte string
 The map that is encoded in it is shown below, with elided bytes:
 
 ~~~ cbor-diag
-{1: -7, 32: [h'308202 ... A8C6', h'308202 ... 2C39',
-             h'308201 ... D046']}
+{1: -7, 32: [h'308202 ... AC26', h'308202 ... 2C39',
+             h'308201 ... D26F']}
 ~~~
 
 Besides the signature algorithm (label 1), it contains an '`x5bag`' header parameter (label 32) with three certificates:
@@ -1985,7 +1993,7 @@ HTTP/1.1 200 OK
 Content-Type: application/voucher+cose
 
 18([h'A10126', {32: h'308201 ... 5CA2'},
-    h'A1190993 ... 3839', h'79A8B756 ... 019B'])
+    h'A1190993 ... 3839', h'BD056128 ... E4E7'])
 ~~~
 
 The complete content `signed_voucher_masa` is shown below as a hexadecimal dump (with lf added):
@@ -2010,7 +2018,7 @@ In the response below, it is shown in CBOR diagnostic notation with elided bytes
 2.04 Changed
 Content-Format: 836 (application/voucher+cose)
 
-18([h'A10126', {}, h'A1190993 ... 3839', h'79A8B756 ... 019B'])
+18([h'A10126', {}, h'A1190993 ... 3839', h'BD056128 ... E4E7'])
 ~~~
 
 The Pledge can verify the signature using the MASA's public key that it stores.

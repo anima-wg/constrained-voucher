@@ -14,8 +14,8 @@ subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid
 
 [ pledge_ext ]
-keyUsage = critical,digitalSignature, nonRepudiation, \
-           keyEncipherment, dataEncipherment
+# No keyUsage: RFC 8995 Section 2.3 recommends that an IDevID
+# certificate includes no key usage restrictions.
 # basicConstraints for a non-CA cert MAY be marked either 
 # non-critical or critical.
 basicConstraints = CA:FALSE
@@ -34,8 +34,8 @@ basicConstraints=critical,CA:TRUE
 subjectKeyIdentifier=hash
 
 [ masa_ext ]
-keyUsage = critical, digitalSignature, nonRepudiation, \
-           keyEncipherment, dataEncipherment
+# The key is only used for signing (TLS/DTLS handshake).
+keyUsage = critical, digitalSignature
 basicConstraints=CA:FALSE
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid
@@ -47,8 +47,8 @@ subjectAltName = DNS:masa.stok.example.com
 extendedKeyUsage = critical, serverAuth, clientAuth
 
 [ registrar_ext ]
-keyUsage = critical, digitalSignature, nonRepudiation, \
-           keyEncipherment, dataEncipherment
+# The key is only used for signing (TLS/DTLS handshake, RVR).
+keyUsage = critical, digitalSignature
 basicConstraints=CA:FALSE
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid

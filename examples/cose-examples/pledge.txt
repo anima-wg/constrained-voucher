@@ -6,7 +6,7 @@ Data:
  Issuer: CN=Stok MASA CA, O=vanderstok, L=Helmond,
          C=NL
  Validity
-   Not Before: Dec 19 22:59:31 2026 GMT
+   Not Before: Dec 24 22:54:43 2026 GMT
    Not After : Dec 31 23:59:59 9999 GMT
  Subject: CN=Stok IoT sensor Y-42, serialNumber=JADA123456789
  Subject Public Key Info:
@@ -21,9 +21,6 @@ Data:
      ASN1 OID: prime256v1
      NIST CURVE: P-256
  X509v3 extensions:
-   X509v3 Key Usage: critical
-     Digital Signature, Non Repudiation, Key Encipherment,
-             Data Encipherment
    X509v3 Basic Constraints:
      CA:FALSE
    X509v3 Authority Key Identifier:
@@ -33,7 +30,7 @@ Data:
 
 Signature Algorithm: ecdsa-with-SHA256
 Signature Value:
- 30:45:02:20:18:b4:b6:c2:5c:65:17:12:fd:8e:e9:f7:2c:b8:
- b1:97:0d:c7:94:54:f7:b6:6e:e9:cc:d4:8e:4c:a8:5b:c4:08:
- 02:21:00:e9:43:f8:5d:80:f0:ce:ef:53:ad:8b:79:0f:97:fb:
- 5e:c2:a5:94:10:41:d0:68:6f:bf:32:0f:b8:2a:ce:d0:46
+ 30:45:02:21:00:e8:c5:0c:d7:61:60:63:d1:df:e3:12:8b:fc:
+ 11:10:0b:e5:1e:d7:24:af:54:38:ae:6c:86:d7:c3:63:80:f4:
+ 20:02:20:10:b7:de:f1:29:a2:07:5a:2a:1d:e8:9a:12:5a:35:
+ 17:2d:a0:09:c4:b9:18:57:77:8b:a4:f7:f1:32:ad:d2:6f
