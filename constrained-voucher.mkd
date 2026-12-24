@@ -364,6 +364,8 @@ As per {{Section 3.6.1 of RFC7030}}, the Registrar certificate MUST have the Ext
 This certificate is also used as a TLS Server Certificate (BRSKI) or DTLS Server Certificate (cBRSKI), so it MUST also have the EKU id-kp-serverAuth.
 This requirement is an update to {{RFC8995}}, which does not mention this EKU.
 
+A Pledge MUST verify that the End-Entity certificate that the Registrar presents in the DTLS handshake has the EKU id-kp-cmcRA.
+
 See {{cosesign-registrar-cert}} for an example of a Registrar certificate with these EKUs set.
 See {{registrar-certificate-requirement-client}} for Registrar client certificate requirements.
 
