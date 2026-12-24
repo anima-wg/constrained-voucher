@@ -250,7 +250,7 @@ This document Updates {{RFC8995}} with the following requirements, which apply t
 * the certificate that the Registrar uses as a (D)TLS server has the Extended Key Usage (EKU) id-kp-serverAuth
   ({{registrar-certificate-requirement-server}}),
 
-* a Pledge omits the TLS Server Name Indicator (SNI) when it connects to a Registrar, and a Registrar ignores any SNI that it
+* a Pledge omits the TLS Server Name Indication (SNI) when it connects to a Registrar, and a Registrar ignores any SNI that it
   receives from a Pledge ({{sni}}),
 
 * a Registrar includes the SNI when it connects to a MASA, and does DNS-ID checks on the MASA's certificate ({{sni-masa}}),
@@ -365,14 +365,14 @@ This requirement is an update to {{RFC8995}}, which does not mention this EKU.
 See {{cosesign-registrar-cert}} for an example of a Registrar certificate with these EKUs set.
 See {{registrar-certificate-requirement-client}} for Registrar client certificate requirements.
 
-## Registrar and the Server Name Indicator (SNI) {#sni}
+## Registrar and the Server Name Indication (SNI) {#sni}
 
 As the Pledge discovers the Registrar by (link-local) IP address, and the Registrar is typically connected via a Join Proxy,
 the hostname of the Registrar is not known to the Pledge.
 Therefore, it cannot do DNS-ID validation ({{RFC9525}}) on the Registrar's certificate.
 Instead, it must do validation using the voucher.
 
-Without knowing the hostname, the Pledge cannot put any reasonable value into the {{RFC6066}} Server Name Indicator (SNI) extension.
+Without knowing the hostname, the Pledge cannot put any reasonable value into the {{RFC6066}} Server Name Indication (SNI) extension.
 Therefore the Pledge SHOULD omit the SNI extension, which is allowed per the last paragraph of {{Section 9.2 of RFC9846}}
 for applications that cannot make use of it.
 
@@ -658,7 +658,7 @@ The use of CoAP for the BRSKI-MASA connection is out of scope of this document: 
 If the PVR contains a proximity assertion, the Registrar MUST propagate this assertion into the RVR by including the '`assertion`' attribute with the value "proximity".
 This conforms to the example in {{Section 3.3 of RFC8995}} of carrying the assertion forward.
 
-## MASA and the Server Name Indicator (SNI) {#sni-masa}
+## MASA and the Server Name Indication (SNI) {#sni-masa}
 
 A TLS/HTTPS connection is established between the Registrar and MASA.
 
@@ -672,7 +672,7 @@ The Registrar MUST do DNS-ID checks ({{RFC9525}}) on the contents of the certifi
 TLS handshake.
 
 In contrast to the Pledge/Registrar situation, the Registrar always knows the hostname of the MASA, and MUST always include
-an {{RFC6066}} Server Name Indicator.
+the {{RFC6066}} Server Name Indication (SNI) extension.
 
 The presence of the SNI extension is required by the MASA, in order for the MASA's server to host multiple tenants
 (for different customers).
