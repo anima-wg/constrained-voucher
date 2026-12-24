@@ -463,7 +463,7 @@ Content-Format: 836 (application/voucher+cose)
 Uri-Path-Abbrev: 402
 Accept: 836 (application/voucher+cose)
 
-18([h'A10126', {}, h'A119 ... 3839', h'C391 ... 7189'])
+18([h'A10126', {}, h'A119 ... 3839', h'BADA ... 9A8C'])
 ~~~
 
 Note that this specification requires that voucher requests and vouchers are transported in the
@@ -900,13 +900,13 @@ which the Pledge may be onboarded, see {{Section 11.6 of RFC8995}}.
 An example of the supported COSE_Sign1 object structure containing a Pledge Voucher Request (PVR) is shown below.
 
 ~~~~ cbor-diag
-18(                   / tag for COSE_Sign1                       /
+18(                    / tag for COSE_Sign1                      /
  [
-   h'A10126',         / protected COSE header encoding: {1: -7}  /
-                      /            which means { "alg": ES256 }  /
-   {},                / unprotected COSE header parameters       /
+   h'A10126',          / protected COSE header encoding: {1: -7} /
+                       /            which means { "alg": ES256 } /
+   {},                 / unprotected COSE header parameters      /
    h'A119 ... 3839',   / PVR payload wrapped in CBOR byte string /
-   h'C391 ... 7189'    / PVR binary Sign1 signature              /
+   h'BADA ... 9A8C'    / PVR binary Sign1 signature              /
  ]
 )
 ~~~~
@@ -926,10 +926,10 @@ certificate of the domain CA that issued it, and the Pledge's IDevID certificate
 ~~~~ cbor-diag
 18(                    / tag for COSE_Sign1                      /
  [
-   h'A2012618 ... D26F', / protected COSE header, see below      /
+   h'A201 ... D26F',   / protected COSE header, see below        /
    {},                 / unprotected COSE header                 /
    h'A119 ... 3839',   / RVR payload wrapped in CBOR byte string /
-   h'DEB7 ... 0930'    / RVR binary Sign1 signature              /
+   h'DD8D ... 7091'    / RVR binary Sign1 signature              /
  ]
 )
 ~~~~
@@ -1003,7 +1003,7 @@ The example below shows a PVR with '`kid`' present as an unprotected header para
       4: h'59AB3E'     / COSE "kid" header parameter             /
    },
    h'A119 ... 3839',   / PVR payload wrapped in CBOR byte string /
-   h'C391 ... 7189'    / PVR binary Sign1 signature              /
+   h'BADA ... 9A8C'    / PVR binary Sign1 signature              /
  ]
 )
 ~~~~
@@ -1911,7 +1911,7 @@ POST coaps://[fe80::200:5eff:fe00:5301]/.well-known/brski/rv
 Content-Format: 836 (application/voucher+cose)
 Uri-Path-Abbrev: 402
 
-18([h'A10126', {}, h'A11909C5 ... 3839', h'C3915A06 ... 7189'])
+18([h'A10126', {}, h'A11909C5 ... 3839', h'BADAD72C ... 9A8C'])
 ~~~
 
 The complete payload `signed_pvr` is shown below as a hexadecimal dump (with lf added):
@@ -1947,7 +1947,7 @@ Content-Type: application/voucher+cose
 Accept: application/voucher+cose
 
 18([h'A2012618 ... D26F', {},
-    h'A11909C5 ... 3839', h'DEB7E080 ... 0930'])
+    h'A11909C5 ... 3839', h'DD8D3B6A ... 7091'])
 ~~~
 
 The complete content `signed_rvr` is shown below as a hexadecimal dump (with lf added):
@@ -1993,7 +1993,7 @@ HTTP/1.1 200 OK
 Content-Type: application/voucher+cose
 
 18([h'A10126', {32: h'308201 ... 5CA2'},
-    h'A1190993 ... 3839', h'BD056128 ... E4E7'])
+    h'A1190993 ... 3839', h'13848B2D ... 3974'])
 ~~~
 
 The complete content `signed_voucher_masa` is shown below as a hexadecimal dump (with lf added):
@@ -2008,7 +2008,7 @@ The unprotected COSE header contains an '`x5bag`' header parameter (label 32) wi
 as required by {{sign-voucher-masa}}. This is the certificate shown in {{cose-example-masa-cert}}.
 
 Before it forwards the voucher, the Registrar removes this unprotected header parameter ({{brski-extensions-registrar}}).
-This reduces the size of the voucher from 686 to 171 bytes.
+This reduces the size of the voucher from 681 to 166 bytes.
 It does not affect the signature, because the signature does not cover the unprotected header.
 The Registrar then returns the voucher to the Pledge. The payload of the response is the COSE-signed voucher,
 named `signed_voucher` in this example.
@@ -2018,7 +2018,7 @@ In the response below, it is shown in CBOR diagnostic notation with elided bytes
 2.04 Changed
 Content-Format: 836 (application/voucher+cose)
 
-18([h'A10126', {}, h'A1190993 ... 3839', h'BD056128 ... E4E7'])
+18([h'A10126', {}, h'A1190993 ... 3839', h'13848B2D ... 3974'])
 ~~~
 
 The Pledge can verify the signature using the MASA's public key that it stores.

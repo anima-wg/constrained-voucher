@@ -1,10 +1,10 @@
 {
  "ietf-voucher-request:voucher": {
     "assertion":     2,
-    "created-on":    "2026-12-24T22:55:17.769Z",
-    "nonce":         h'2B850694D5A49318',
+    "created-on":    "2026-12-24T23:40:44Z",
+    "nonce":         h'2B79CEB81FA05D0E',
     "idevid-issuer": h'04183016 ... A8D666A6',
     "serial-number": "JADA123456789",
-    "prior-signed-voucher-request": h'D28443A1 ... 2B487189'
+    "prior-signed-voucher-request": h'D28443A1 ... FFF29A8C'
  }
 }
