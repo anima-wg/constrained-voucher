@@ -762,9 +762,11 @@ customer to obtain flexible long-lived vouchers).
 
 ## Pinning of the Registrar's Public Key {#pinned-with-rpk}
 
-To reduce the size of the voucher, the MASA can pin the public key of the Registrar, or the SHA-256 hash of this key, instead of a PKIX certificate.
+To reduce the size of the voucher, the MASA can pin the public key of the Registrar, or the SHA-256 hash of this key,
+instead of a PKIX certificate.
 As in {{RFC8366bis}}, this key is called the Raw Public Key (RPK) of the Registrar here.
-An RPK that is pinned, either directly or by its hash, MUST be the public key of the Registrar's End-Entity certificate (RPK2 in {{fig-pinning}}).
+An RPK that is pinned, either directly or by its hash, MUST be the public key of the Registrar's End-Entity
+certificate (RPK2 in {{fig-pinning}}).
 
 The '`pinned-domain-cert`' attribute present in a voucher can pin a domain certificate.
 That can be either the End-Entity certificate of the Registrar, or the certificate of a domain CA, as specified in {{masa-pinning-policy}}.
@@ -862,12 +864,15 @@ The COSE_Sign1 structure is discussed in {{Section 4.2 of RFC9052}}.
 This is the CBOR object that carries the body, the signature, and the meta-information about the body and signature.
 It is used when only one signature is used on the body.
 
-The signature algorithm of a PVR and of a voucher is selected by the manufacturer, which controls both the Pledge and the MASA.
-A Pledge is expected to support only a single algorithm for each.
-A PVR is signed with the Pledge's IDevID private key and a voucher with a key of the MASA, so the two can use different algorithms.
+### COSE Signature Algorithms
 
-To enable the use of new algorithms without changes to this protocol, a Registrar MUST support the verification of COSE_Sign1 signatures
-that use the following algorithms:
+The signature algorithms for a PVR and for a voucher are selected by the manufacturer, which controls both the Pledge and the MASA.
+A Pledge is expected to support only a single algorithm for both, or a single algorithm for each.
+A PVR is signed with the Pledge's IDevID private key and a voucher is signed with a key of the MASA, so the two can use
+different algorithms.
+
+To enable the use of new algorithms without changes to this specification, a Registrar MUST support the verification of
+COSE_Sign1 signatures that use the following algorithms:
 
 * ESP256 (-9) {{RFC9864}}, and ES256 (-7) {{RFC9053}} with curve secp256r1
 * ESP384 (-51) {{RFC9864}}
@@ -882,12 +887,15 @@ A Registrar MUST NOT reject a PVR or a voucher solely because it does not suppor
 In that case, it processes the PVR or voucher without verifying its signature.
 
 The Registrar signs its RVR with the private key of the certificate that it presented to the Pledge in the DTLS handshake.
-A MASA therefore MUST support the verification of RVR signatures for each algorithm that its Pledges accept for the Registrar's certificate
-in the DTLS handshake.
+A MASA therefore MUST support the verification of RVR signatures for each algorithm that its Pledges would accept for the
+Registrar's certificate in the DTLS handshake.
 
-A Pledge generally cannot update its voucher signature verification algorithm or MASA trust anchor before its first onboarding.
-A manufacturer therefore needs to select an algorithm that is expected to remain secure for the entire period in which the Pledge may be
-onboarded, see {{Section 11.6 of RFC8995}}.
+A Pledge generally cannot update its voucher signature verification algorithm or its MASA trust anchor prior to
+its first onboarding.
+A manufacturer therefore needs to select an algorithm that is expected to remain secure for the entire period in
+which the Pledge may be onboarded, see {{Section 11.6 of RFC8995}}.
+
+### COSE_Sign1 PVR Example
 
 An example of the supported COSE_Sign1 object structure containing a Pledge Voucher Request (PVR) is shown below.
 
@@ -908,7 +916,7 @@ header parameter restricts the key usage for verification of this COSE object to
 
 ### Signing of Registrar Voucher Request (RVR) {#sign-rvr}
 
-#### Using the 'x5bag' in the RVR
+#### Using 'x5bag' in the RVR
 
 A Registrar MUST include a COSE '`x5bag`' header parameter in the RVR as explained in {{registrar-identity}}.
 Below, an example Registrar Voucher Request (RVR) is shown that includes the '`x5bag`' header parameter (32)
@@ -959,20 +967,16 @@ This serves two purposes:
 #### Including the Key ID (kid) in the RVR
 
 A '`kid`' (key ID) header parameter is OPTIONAL in the unprotected COSE header of a COSE object.
-If present, it identifies the public key of the key pair that was used to sign the
-COSE message. The value of the key identifier '`kid`' parameter may be in any format agreed between signer and verifier.
-Usually a hash of the public key is used to identify the public key; but the choice of key identifier method is
-vendor-specific.
+If present, it identifies the public key of the key pair that was used to sign the COSE message.
+Note that the '`kid`' header parameter always has a CBOR byte string (bstr) format.
 
 By default, a Registrar does not include a '`kid`' parameter in the RVR since the signing key
 is already identified by the signing certificates chain included in the COSE '`x5bag`' header parameter.
-A Registrar nevertheless MAY use a '`kid`' parameter in its RVR to identify its signing key/identity.
+A Registrar nevertheless MAY be configured to use a '`kid`' parameter in its RVR to identify its signing key/identity.
 
-The method of generating such '`kid`' value is vendor-specific and SHOULD be configurable in the Registrar to
-support commonly used methods. In order to support future business cases and supply chain integrations,
-a Registrar using the '`kid`' header parameter MUST be configurable, on a per-manufacturer basis,
-to select a particular method for generating the '`kid`' value such that it is compatible with the method that
-the manufacturer expects. Note that the '`kid`' header parameter always has a CBOR byte string (bstr) format.
+If configured like this, the default '`kid`' value generated MUST be
+the SHA-256 hash of the DER-encoded SubjectPublicKeyInfo of the Registrar's signing certificate.
+Alternatively, any other method to generate '`kid`' that is agreed between Registrar and MASA MAY be configured.
 
 ### Signing of Pledge Voucher Request (PVR)
 
@@ -2034,8 +2038,8 @@ When decoded, it can be represented by the following CBOR diagnostic notation:
 INSERT_CBORDIAG_FROM_FILE examples/cose-examples/voucher-nonsigned.txt END
 
 The voucher data contains the nonce from the PVR (key 7, SID 2458).
-The MASA has pinned the Registrar's public key by its SHA-256 hash: key 10 decodes to SID 2461 ('`pinned-domain-pubk-sha256`') based
-on the delta encoding defined by {{RFC9254}}.
+The MASA has pinned the Registrar's public key by its SHA-256 hash: key 10 decodes to SID 2461
+('`pinned-domain-pubk-sha256`') based on the delta encoding defined by {{RFC9254}}.
 The input to the hash is the DER-encoded SubjectPublicKeyInfo of the Registrar certificate shown in {{cosesign-registrar-cert}}.
 This SubjectPublicKeyInfo is also the value of the '`proximity-registrar-pubk`' attribute in the PVR ({{pvr-example}}).
 
