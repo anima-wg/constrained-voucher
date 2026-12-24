@@ -873,6 +873,9 @@ that use the following algorithms:
 * HSS-LMS (-46) {{RFC8778}}
 * ML-DSA-44 (-48) {{RFC9964}}
 
+The identifiers ES256 and EdDSA are deprecated by {{RFC9864}}, which recommends ESP256 and Ed25519 respectively for new deployments.
+The examples in this document use ES256 because this is supported by present COSE libraries.
+
 A Registrar MUST NOT reject a PVR or a voucher solely because it does not support the signature algorithm used.
 In that case, it processes the PVR or voucher without verifying its signature.
 
