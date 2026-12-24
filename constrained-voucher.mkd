@@ -259,8 +259,9 @@ This document Updates {{RFC8995}} with the following requirements, which apply t
   the EKU extensions ({{registrar-certificate-requirement-client}}).
 
 This document Updates {{RFC9148}} because it defines the media type `application/multipart-core` as a format for the EST-coaps
-CA certificates (`/crts`) resource, and requires EST-coaps servers to support it ({{multipart-core}}).
-Any EST-coaps client could benefit from this format, not only those that implement cBRSKI.
+CA certificates (`/crts`) resource, and requires EST-coaps servers to support it, as well as the Size2 Option for
+this resource ({{multipart-core}}).
+Any EST-coaps client can benefit from this format, not only those that implement cBRSKI.
 
 All other requirements in this document apply to cBRSKI use only.
 While these requirements do extend BRSKI {{RFC8995}} and EST-coaps {{RFC9148}}, they do not change these protocols for
@@ -590,7 +591,9 @@ This is beneficial for cBRSKI since a Pledge necessarily already supports CBOR p
 container format.
 
 cBRSKI uses this format for the `/crts` resource: a Pledge requests it as specified in {{brski-est-extensions-pledge}}.
-A cBRSKI-compliant Registrar and an EST-coaps server in general MUST support content-format 62 for the `/crts` resource.
+A server MUST support content-format 62 for the `/crts` resource.
+Note that 'server' in this section refers to any cBRSKI Registrar, including its integrated EST-coaps server, as well
+as any stand-alone EST-coaps server.
 
 The multipart collection MUST contain the individual CA certificates, each encoded as an `application/pkix-cert` (287) representation. Future documents may define other certificate formats: the multipart collection can handle any future types.
 The order of CA certificates MUST be in the CA hierarchy order starting from the CA that issues the client's certificate (the LDevID certificate, in cBRSKI) first, up to the highest-level domain CA, then optionally followed by any further CA certificates that are not part of this hierarchy.
@@ -610,8 +613,10 @@ Encoded as an `application/multipart-core` CBOR array this is (shown in CBOR dia
 
 The total number of CA certificates SHOULD be 1, 2 or 3 and not higher to prevent constrained devices from exhausting
 the capacity of their trust anchor storage (Explicit TA database).
-However, if a domain operator can guarantee that any device enrolled in its network can support larger sets of CA certificates, the total number MAY be configured as higher than 3.
-To facilitate a reliable transfer of large payloads over constrained networks, the server MUST support CoAP Block-wise transfer for the `/crts` response. The server MUST also support
+However, if a domain operator can guarantee that any device enrolled in its network can support larger sets of CA
+certificates, the total number MAY be configured as higher than 3.
+To facilitate a reliable transfer of large payloads over constrained networks, the server MUST support CoAP Block-wise
+transfer for the `/crts` response. The server MUST also support
 the Size2 Option {{RFC7959}} to provide the total resource length in bytes, when requested by a client.
 
 Implementation notes: a client that receives the first block of payload data from the server, can already inspect the total number of CA certificates by decoding the first byte of the payload.
