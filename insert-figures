@@ -24,13 +24,10 @@ sub insert {
     }
     open(FILE, "<" . $file) || die "Can not open $file: $!\n";
     print "<figure><artwork><![CDATA[\n" if $wrapped && !$codetype;
-    print "<sourcecode type=\"$codetype\"><![CDATA[\n" if $wrapped && $codetype;
-    if($file =~ /\.yang$/) {
-        $codewrapped=1;
-        print "<CODE BEGINS> file \"$basefile\"\n";
-    } else {
-        print "<CODE BEGINS>\n" if $codewrapped;
-    } 
+    # for code, let xml2rfc add the <CODE BEGINS> and <CODE ENDS> markers.
+    my $markers = ($codewrapped || $file =~ /\.yang$/) ? " markers=\"true\"" : "";
+    my $name = ($file =~ /\.yang$/) ? " name=\"$basefile\"" : "";
+    print "<sourcecode type=\"$codetype\"$markers$name><![CDATA[\n" if $wrapped && $codetype;
     while(<FILE>) {
         print;        
         $lastline = $_;
@@ -38,7 +35,6 @@ sub insert {
     close(FILE);
     $lastline=~ s/^\s+|\s+$//g;
     print "\n" if length($lastline)>0;    
-    print "<CODE ENDS>\n" if $codewrapped;    
     print "]]></artwork></figure>\n" if $wrapped && !$codetype;
     print "]]></sourcecode>\n" if $wrapped && $codetype;
 }
