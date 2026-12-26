@@ -193,7 +193,7 @@ The ellipsis ("...") in a CBOR diagnostic notation byte string denotes a further
 
 # Requirements Language {#reqlang}
 
-{::boilerplate bcp14}
+{::boilerplate bcp14-tagged}
 
 # Overview of the Protocol {#overview}
 
@@ -757,7 +757,7 @@ MASA pins the public key of the "Registrar", or a hash of it.
 If the Pledge does not support this, the MASA pins the "Registrar" certificate.
 
 In case of a nonceless voucher, depending on the trust level, the MASA pins the "Registrar" certificate (low trust in customer), or the "Sub-CA" certificate (in case of
-medium trust, implying that any Registrar of that sub-domain is acceptable), or even the "domain CA" certificate (in case of high trust in the customer, and possibly a pre-agreed need of the
+medium trust, implying that any Registrar of that subdomain is acceptable), or even the "domain CA" certificate (in case of high trust in the customer, and possibly a pre-agreed need of the
 customer to obtain flexible long-lived vouchers).
 
 ## Pinning of the Registrar's Public Key {#pinned-with-rpk}
